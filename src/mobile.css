@@ -1,0 +1,1286 @@
+.segmented button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+.modalForm > .modalContent > .segmented button {
+  padding-inline: 7px;
+}
+@media (min-width: 1450px) {
+  :root {
+    --sidebar: 246px;
+  }
+  .stockHero {
+    min-height: 235px;
+    padding: 27px 30px 24px;
+  }
+  .heroEstimate {
+    font-size: 14px;
+  }
+  .heroName {
+    font-size: 19px;
+  }
+  .heroSubtitle {
+    font-size: 14px;
+  }
+  .labHighlight {
+    min-height: 66px;
+  }
+  .labName {
+    font-size: 14px;
+  }
+  .heroGrid,
+  .homeGrid {
+    gap: 25px;
+  }
+  .week {
+    gap: 9px;
+  }
+}
+@media (max-height: 850px) and (min-width: 961px) {
+  main {
+    padding-block: 26px 28px;
+  }
+  .pageHead {
+    margin-bottom: 20px;
+  }
+  .homeStock {
+    margin-bottom: 19px;
+  }
+  .homeStock > .sectionTitle {
+    margin-bottom: 12px;
+  }
+  .stockHero {
+    min-height: 196px;
+    padding-block: 19px;
+  }
+  .heroCount {
+    margin-block: 11px 4px;
+  }
+  .heroEstimate {
+    margin-top: 16px;
+  }
+  .panel.schedulePanel,
+  .panel.latestPanel {
+    padding-block: 19px;
+  }
+  .homeGrid .sectionTitle {
+    margin-bottom: 15px;
+  }
+  .week {
+    margin-bottom: 13px;
+  }
+  .weekday {
+    padding: 7px 0 6px;
+    gap: 2px;
+  }
+  .entryLine {
+    padding-block: 10px;
+  }
+  .labHighlight {
+    min-height: 54px;
+    padding-block: 9px;
+  }
+  .nextEvent,
+  .labSummary {
+    padding-block: 10px;
+  }
+  .bottomLink {
+    padding-top: 12px;
+  }
+  .sidebar {
+    padding-block: 24px 16px;
+  }
+  .sideBrand {
+    margin-bottom: 32px;
+  }
+  .sidebar nav {
+    gap: 3px;
+  }
+  .sidebar nav a {
+    min-height: 42px;
+  }
+  .navLabel {
+    margin-top: 20px;
+  }
+  .sideBottom {
+    padding-top: 16px;
+  }
+  .localInfo {
+    margin-top: 15px;
+  }
+}
+@media (max-width: 1240px) and (min-width: 961px) {
+  :root {
+    --sidebar: 208px;
+    --pad: 25px;
+  }
+  .sidebar {
+    padding-inline: 13px;
+  }
+  .syncCard {
+    padding-inline: 9px;
+  }
+  .heroGrid,
+  .homeGrid,
+  .catalogGrid {
+    gap: 17px;
+  }
+  .heroBody {
+    max-width: 70%;
+  }
+  .heroCount {
+    font-size: 31px;
+    gap: 9px;
+  }
+  .heroCount span {
+    font-size: 12px;
+  }
+  .stockHero {
+    padding-inline: 21px;
+  }
+  .heroSubtitle {
+    font-size: 12px;
+  }
+  .bottleArt {
+    width: 42%;
+    right: -2%;
+  }
+  .heroEstimate {
+    gap: 5px;
+    font-size: 12px;
+    padding: 9px;
+  }
+  .panel {
+    padding: 21px;
+  }
+  .homeGrid {
+    grid-template-columns: 1.2fr 1fr;
+  }
+  .labHighlight {
+    grid-template-columns: minmax(0, 1.1fr) minmax(40px, 22%) minmax(68px, 0.65fr);
+    gap: 8px;
+  }
+  .labName {
+    font-size: 13px;
+  }
+  .entryMain {
+    gap: 10px;
+  }
+  .entryLine .rowActions {
+    gap: 3px;
+  }
+  .week {
+    gap: 3px;
+  }
+  .ltHead,
+  .ltRow {
+    grid-template-columns: minmax(100px, 1.35fr) 1fr 1fr 1fr 0.9fr 0.78fr 16px;
+    gap: 11px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 1090px) {
+  .entryLine:has(.rowActions .btn) {
+    flex-wrap: wrap;
+  }
+  .entryLine:has(.rowActions .btn) .entryMain {
+    flex-basis: 100%;
+  }
+  .entryLine:has(.rowActions .btn) .rowActions {
+    margin: 0 0 0 48px;
+    display: flex;
+  }
+  .pageHead > .actions {
+    gap: 8px;
+  }
+  .btn {
+    font-size: 13px;
+    padding: 9px 13px;
+  }
+  .homeGrid .panel {
+    padding-inline: 18px;
+  }
+  .heroCount {
+    gap: 5px 10px;
+  }
+  .stateBadge {
+    font-size: 11.5px;
+  }
+  .entryInfo b {
+    font-size: 14px;
+  }
+  .entryInfo small {
+    font-size: 12px;
+  }
+  .ltHead,
+  .ltRow {
+    grid-template-columns: 1.35fr 0.9fr 1fr 1fr 0.85fr 14px;
+    gap: 10px;
+    padding-inline: 8px;
+  }
+  .ltHead span:nth-child(6),
+  .ltRow > .spark,
+  .ltRow > .noSpark {
+    display: none;
+  }
+  .calDay {
+    padding: 7px;
+    min-height: 90px;
+  }
+  .calDay .calEvent {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+}
+@media (max-width: 960px) {
+  :root {
+    --sidebar: 0px;
+    --pad: 22px;
+  }
+  .sidebar {
+    display: none;
+  }
+  .mobileTop {
+    display: flex;
+    padding: 16px var(--pad) 14px;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    background: white;
+  }
+  .mobileTop .brand {
+    font-size: 19px;
+  }
+  .mobileTop img {
+    width: 32px;
+    height: 32px;
+  }
+  .sideBrand {
+    align-items: center;
+    padding: 0 4px;
+    margin-bottom: 24px;
+  }
+  .sideBrand .iconBtn {
+    display: inline-flex;
+  }
+  .sidebar.expanded {
+    display: flex;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(295px, 89vw);
+    padding-block: 21px 24px;
+    z-index: 42;
+  }
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #14244252;
+    z-index: 41;
+  }
+  .bottomNav {
+    position: fixed;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: #fffffff5;
+    backdrop-filter: blur(15px);
+    border-top: 1px solid var(--line);
+    z-index: 30;
+    inset: auto 0 0;
+    padding: 7px 4px calc(7px + env(safe-area-inset-bottom));
+  }
+  .bottomNav a,
+  .bottomNav button {
+    display: flex;
+    gap: 4px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 49px;
+    color: #718098;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .bottomNav a[aria-current='page'] {
+    color: var(--main);
+    font-weight: 620;
+  }
+  .bottomNav a[aria-current='page'] svg {
+    stroke-width: 2.2;
+  }
+  main {
+    padding-block: 25px calc(92px + env(safe-area-inset-bottom));
+    min-height: calc(100vh - 65px);
+  }
+  .toast {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+  .pageHead {
+    margin-bottom: 24px;
+  }
+  .panel {
+    padding: 20px;
+  }
+  .heroGrid,
+  .homeGrid,
+  .catalogGrid {
+    gap: 16px;
+  }
+  .heroEstimate {
+    font-size: 12px;
+    gap: 5px;
+    max-width: 86%;
+    padding-inline: 9px;
+  }
+  .heroBody {
+    max-width: 70%;
+  }
+  .stockHero {
+    padding: 20px;
+    min-height: 204px;
+  }
+  .heroCount {
+    font-size: 30px;
+  }
+  .heroSubtitle,
+  .heroCount span {
+    font-size: 12px;
+  }
+  .bottleArt {
+    width: 40%;
+    right: -2%;
+  }
+  .week {
+    gap: 3px;
+  }
+  .entryLine .rowActions {
+    gap: 4px;
+  }
+  .labHighlight {
+    gap: 7px;
+    grid-template-columns: minmax(0, 1fr) 22% 78px;
+  }
+  .labName {
+    font-size: 13px;
+  }
+  .labSummary {
+    padding: 12px;
+  }
+}
+@media (max-width: 800px) {
+  .pageHead {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 15px;
+  }
+  .pageHead > .actions {
+    justify-content: flex-start;
+  }
+  .homeGrid,
+  .catalogGrid {
+    grid-template-columns: 1fr;
+  }
+  .heroSubtitle {
+    max-width: 220px;
+  }
+  .stockHero {
+    padding: 16px 17px;
+    border-radius: 17px;
+    min-height: 192px;
+  }
+  .heroCount {
+    font-size: 28px;
+    gap: 4px 8px;
+  }
+  .heroEstimate {
+    margin-top: 14px;
+  }
+  .heroName {
+    font-size: 16px;
+  }
+  .bottleArt {
+    right: -2%;
+    width: 41%;
+  }
+  .homeStock {
+    margin-bottom: 17px;
+  }
+  .labHighlight {
+    grid-template-columns: minmax(0, 1fr) minmax(65px, 24%) 90px;
+  }
+  .labHighlight .spark {
+    justify-self: end;
+  }
+  .entryLine .rowActions {
+    gap: 7px;
+  }
+  .homeGrid .panel {
+    padding: 20px;
+  }
+  .entryLine:has(.rowActions .btn) .entryMain {
+    flex-basis: 0;
+  }
+  .entryLine:has(.rowActions .btn) .rowActions {
+    margin: 0;
+  }
+  .ltHead,
+  .ltRow {
+    grid-template-columns: 1.7fr 1fr 1fr 0.85fr 15px;
+  }
+  .ltHead span:nth-child(3),
+  .ltRow .ltRef {
+    display: none;
+  }
+  .lotRow,
+  .diaryRow {
+    gap: 12px;
+  }
+  .calDay {
+    min-height: 77px;
+    gap: 6px;
+    padding: 5px;
+  }
+  .calDay .calEvent {
+    padding: 0;
+  }
+  .calEvents {
+    flex-flow: row wrap;
+    gap: 4px;
+  }
+  .calEvent span,
+  .calEvent svg,
+  .calDay .calEvent small {
+    display: none;
+  }
+  .calDay .calEvent.skipped .dot {
+    background: #a4aebf !important;
+  }
+  .calDay .calEvent.planned .dot {
+    box-shadow: 0 0 0 2px #cbd9ff;
+  }
+  .calTop b {
+    width: 22px;
+    height: 22px;
+  }
+  .historyLab > button:first-child {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .historyLab .ltRef {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  :root {
+    --pad: 16px;
+    --round: 17px;
+  }
+  main {
+    padding-top: 21px;
+  }
+  h1 {
+    font-size: 27px;
+  }
+  h2 {
+    font-size: 18px;
+  }
+  .pageHead {
+    margin-bottom: 22px;
+  }
+  .pageHead > div:first-child {
+    flex-basis: 100%;
+  }
+  .pageHead > .actions {
+    width: 100%;
+    gap: 8px;
+  }
+  .pageHead > .actions .btn {
+    flex-grow: 1;
+    min-width: 0;
+  }
+  .pageHead > .actions:empty {
+    display: none;
+  }
+  .subtitle {
+    font-size: 13px;
+    margin-top: 5px;
+  }
+  .btn {
+    font-size: 13px;
+    gap: 6px;
+    padding-inline: 12px;
+    min-height: 41px;
+  }
+  .iconBtn {
+    width: 36px;
+    height: 36px;
+  }
+  .panel,
+  .homeGrid .panel {
+    padding: 17px 16px;
+  }
+  .heroGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .heroBody {
+    max-width: 69%;
+  }
+  .stockHero {
+    padding: 17px 20px;
+    min-height: 176px;
+  }
+  .heroCount {
+    margin: 8px 0 4px;
+    font-size: 29px;
+    gap: 9px;
+  }
+  .heroSubtitle {
+    max-width: none;
+    line-height: 1.4;
+  }
+  .heroEstimate {
+    padding: 8px 10px;
+    margin-top: 13px;
+    max-width: 74%;
+  }
+  .bottleArt {
+    width: 39%;
+    max-width: 186px;
+    right: -1%;
+    top: 1%;
+  }
+  .homeStock > .sectionTitle {
+    margin-bottom: 11px;
+  }
+  .sectionTitle {
+    margin-bottom: 16px;
+  }
+  .weekday {
+    font-size: 11.5px;
+    min-height: 60px;
+    border-radius: 10px;
+    padding: 8px 0 6px;
+    gap: 2px;
+  }
+  .weekday b {
+    font-size: 16px;
+  }
+  .week {
+    margin: 0 -10px 18px;
+    gap: 2px;
+    grid-template-columns: 22px repeat(7, 1fr) 22px;
+  }
+  .week .iconBtn {
+    width: 22px;
+  }
+  .entryLine {
+    gap: 7px;
+    padding: 13px 0;
+  }
+  .entryLine .rowActions {
+    gap: 2px;
+  }
+  .entryLine:has(.rowActions .btn) .entryMain {
+    flex-basis: 100%;
+  }
+  .entryLine:has(.rowActions .btn) .rowActions {
+    margin-left: 48px;
+    gap: 12px;
+  }
+  .entryMain {
+    gap: 10px;
+  }
+  .entryMain .drugIcon {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 11px;
+  }
+  .entryInfo b,
+  .lotDetails b {
+    font-size: 13.5px;
+  }
+  .stateBadge {
+    font-size: 11.5px;
+    padding: 5px 7px;
+    gap: 4px;
+  }
+  .stateBadge svg {
+    width: 13px;
+  }
+  .labHighlight {
+    min-height: 56px;
+    padding-block: 11px;
+  }
+  .nextEvent,
+  .labSummary {
+    gap: 10px;
+    padding: 11px;
+  }
+  .labSummary b,
+  .nextEvent b {
+    font-size: 13px;
+  }
+  .summaryLine {
+    font-size: 12px;
+  }
+  .toolbar,
+  .calTools {
+    margin-bottom: 15px;
+  }
+  .filters,
+  .toolbar > select,
+  .filters > select,
+  .search {
+    max-width: 100%;
+  }
+  .search {
+    width: 100%;
+  }
+  .toolbar > select {
+    flex: 1;
+    min-width: 136px;
+  }
+  .filters > select {
+    flex: 1;
+    min-width: 123px;
+    max-width: 100%;
+  }
+  .toolbar > .filters,
+  .calTools > .filters,
+  .context .filters {
+    width: 100%;
+  }
+  .context .filters > .segmented,
+  .calendarPanel .filters > .segmented {
+    width: 100%;
+  }
+  .segmented button {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  .segmented {
+    flex-wrap: wrap;
+  }
+  .segmented button[aria-pressed='true'] {
+    color: var(--main-ink);
+  }
+  .modalForm .segmented button {
+    min-height: 35px;
+    font-size: 12px;
+  }
+  .stockPanel .sectionTitle > .actions {
+    width: 100%;
+  }
+  .stockPanel .sectionTitle > .actions button {
+    flex: 1;
+  }
+  .lotRow {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .lotDetails {
+    grid-column: 1/-1;
+  }
+  .lotDetails small {
+    font-size: 11.75px;
+  }
+  .lotAmount {
+    text-align: left;
+    padding-left: 48px;
+  }
+  .lotAmount b {
+    font-size: 13px;
+  }
+  .lotRow .rowActions {
+    gap: 14px;
+  }
+  .history .lotRow > b {
+    padding-left: 48px;
+  }
+  .forecast {
+    padding: 12px;
+    flex-wrap: wrap;
+  }
+  .forecast b {
+    font-size: 13.5px;
+  }
+  .calendarPanel {
+    padding-inline: 12px;
+  }
+  .calTools > .actions:first-child {
+    gap: 4px;
+  }
+  .calTools > .actions:first-child .iconBtn {
+    width: 29px;
+  }
+  .monthPick {
+    min-width: 118px;
+    font-size: 16px;
+  }
+  .calDay {
+    min-height: 55px;
+    gap: 6px;
+    padding: 4px 3px;
+  }
+  .calTop {
+    font-size: 12px;
+    gap: 0;
+    align-items: flex-start;
+  }
+  .calTop span {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .calTop span svg {
+    width: 11px;
+    height: 11px;
+  }
+  .calEvents {
+    gap: 3px;
+    align-items: center;
+    padding-left: 2px;
+  }
+  .calEvents .dot {
+    width: 5px;
+    height: 5px;
+  }
+  .calEvents small {
+    font-size: 9px;
+    padding-left: 0;
+  }
+  .legend {
+    font-size: 11px;
+    gap: 7px 11px;
+  }
+  .ltHead {
+    display: none;
+  }
+  .ltRow {
+    grid-template-columns: minmax(0, 1.6fr) minmax(85px, 1fr) 15px;
+    gap: 7px 8px;
+    grid-template-areas: 'name value more' 'date status more';
+    padding: 13px 0;
+  }
+  .ltName {
+    grid-area: name;
+  }
+  .ltName small {
+    display: none;
+  }
+  .ltRow .labValue {
+    grid-area: value;
+    text-align: right;
+  }
+  .ltRow .ltDate {
+    grid-area: date;
+  }
+  .ltRow .flag {
+    grid-area: status;
+    text-align: right;
+    justify-self: end;
+  }
+  .ltRow > svg:last-child {
+    grid-area: more;
+  }
+  .flag {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  .labList .filters {
+    justify-content: space-between;
+  }
+  .check {
+    font-size: 13px;
+  }
+  .dateRow {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 9px 4px;
+    padding-inline: 0;
+    font-size: 13px;
+  }
+  .dateRow .flaskIcon {
+    display: none;
+  }
+  .dateRow > .flag {
+    width: auto;
+    justify-self: start;
+  }
+  .dateRow > svg {
+    justify-self: end;
+  }
+  .metricRef {
+    font-size: 12.5px;
+  }
+  .metricRef .link {
+    margin: 0;
+  }
+  .lineChart {
+    margin: 15px -4px 6px;
+    padding: 12px 0 0 7px;
+  }
+  .lineChart svg {
+    width: 100%;
+    overflow: visible;
+  }
+  .lineChart svg text {
+    font-size: 20px;
+  }
+  .chartTip {
+    font-size: 11px;
+  }
+  .valueBig {
+    font-size: 25px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .nearby summary,
+  .contextRow {
+    grid-template-columns: minmax(82px, 1.15fr) 1fr 0.9fr 15px;
+    gap: 7px;
+    font-size: 11.5px;
+    padding: 13px 0;
+  }
+  .nearby .inlineInfo {
+    gap: 6px;
+    overflow-wrap: anywhere;
+  }
+  .historyLab {
+    gap: 1px;
+  }
+  .historyLab > button:first-child {
+    padding: 12px 4px;
+    font-size: 12px;
+    gap: 6px;
+    grid-template-columns: minmax(76px, 1fr) minmax(66px, 0.9fr) minmax(75px, 1fr);
+  }
+  .historyLab .flag {
+    white-space: normal;
+    width: fit-content;
+  }
+  .historyLab small {
+    font-size: 10px;
+  }
+  .historyLab .iconBtn {
+    width: 26px;
+  }
+  .diaryRow {
+    flex-wrap: wrap;
+  }
+  .diaryRow > .grow {
+    flex-basis: 95%;
+    order: 3;
+  }
+  .reportFilters .filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .reportFilters .filters > .field {
+    min-width: 0;
+  }
+  .reportFilters .actions {
+    gap: 12px;
+  }
+  .modalHead {
+    padding: 19px 18px 15px;
+  }
+  .modalHead h2 {
+    font-size: 20px;
+  }
+  .modalHead .muted {
+    font-size: 12px;
+  }
+  .modalContent {
+    padding: 2px 18px 20px;
+  }
+  .modalFoot {
+    padding: 14px 18px;
+    gap: 8px;
+  }
+  .modalFoot .btn {
+    font-size: 12.5px;
+    padding-inline: 11px;
+  }
+  .formGrid {
+    gap: 12px;
+  }
+  .field {
+    font-size: 12.5px;
+  }
+  .field small {
+    font-size: 11.5px;
+  }
+  .formError {
+    font-size: 12px;
+    margin: 0 16px 12px;
+    bottom: 72px;
+  }
+  .pdfGrid > div {
+    grid-template-columns: 20px 1fr 1fr;
+    gap: 6px;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 10px;
+  }
+  .pdfGrid label:nth-child(4) {
+    grid-column: 2;
+  }
+  .pdfGrid > div > small {
+    grid-column: 2/-1;
+  }
+  .newPack,
+  .repeatBox,
+  .previewBox {
+    padding: 12px;
+  }
+  .leftActions .textDanger {
+    font-size: 12px;
+  }
+  .summaryLine b {
+    font-size: 12px;
+  }
+  .swatches {
+    gap: 7px;
+  }
+  .swatches button {
+    width: 26px;
+    height: 26px;
+  }
+  .inputWith span {
+    font-size: 11px;
+    padding-right: 8px;
+  }
+  .calcResult {
+    padding: 9px;
+  }
+  .calcResult b {
+    font-size: 16px;
+  }
+  .summaryLine {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .btn,
+  .link {
+    white-space: normal;
+  }
+}
+@media (max-width: 425px) {
+  .entryLine:has(.rowActions .btn) .rowActions {
+    margin: 0;
+    gap: 4px;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .entryLine .skipButton {
+    font-size: 11.5px;
+    padding: 7px 3px;
+  }
+  .rowActions .btn.compact {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .entryLine:has(.rowActions .btn) .rowActions .iconBtn {
+    margin-left: auto;
+  }
+  :root {
+    --pad: 12px;
+  }
+  .pageHead > .actions .btn {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .pageHead > .actions .btn svg {
+    width: 16px;
+  }
+  .heroSubtitle {
+    font-size: 11.5px;
+  }
+  .stockHero {
+    padding-inline: 16px;
+  }
+  .sidebar.expanded {
+    max-width: 88vw;
+  }
+  .inlineLinks {
+    gap: 11px;
+  }
+  .inlineLinks .link {
+    font-size: 12px;
+  }
+  .panel,
+  .homeGrid .panel {
+    padding-inline: 14px;
+  }
+  .calendarPanel {
+    padding-inline: 9px;
+  }
+  .modalFoot .leftActions:has(.btn) {
+    flex-basis: 100%;
+  }
+  .modalFoot:has(.leftActions) .btn {
+    min-height: 36px;
+    padding: 8px 10px;
+  }
+  .formGrid {
+    column-gap: 9px;
+  }
+  .modalContent,
+  .modalFoot,
+  .modalHead {
+    padding-inline: 15px;
+  }
+  .inputWith input:not([type='checkbox'], [type='radio'], [type='file']) {
+    padding-inline: 8px 4px;
+  }
+  input:not([type='checkbox'], [type='radio'], [type='file']) {
+    padding-inline: 9px;
+  }
+  .entryLine .rowActions .stateBadge svg {
+    display: none;
+  }
+  .labName {
+    font-size: 12.5px;
+  }
+  .calTools > .actions:first-child {
+    gap: 2px;
+  }
+  .week {
+    gap: 0;
+  }
+  .swatches button {
+    width: 23px;
+    height: 23px;
+  }
+  .modalFoot .leftActions:has(+ .btn + .btn.primary) {
+    flex-wrap: wrap;
+  }
+  dialog,
+  dialog.small,
+  dialog.huge {
+    width: calc(100vw - 18px);
+    max-width: calc(100vw - 18px);
+    max-height: 95dvh;
+  }
+}
+@media (max-width: 360px) {
+  .heroEstimate {
+    font-size: 11px;
+  }
+  .heroSubtitle {
+    max-width: 96%;
+  }
+  .heroCount {
+    font-size: 26px;
+  }
+  .entryInfo small {
+    font-size: 11px;
+  }
+  .entryLine .rowActions {
+    gap: 1px;
+  }
+  .entryLine .rowActions .iconBtn {
+    width: 25px;
+  }
+  .pageHead > .actions {
+    gap: 6px;
+  }
+  .pageHead > .actions .btn {
+    font-size: 11.5px;
+    padding-inline: 6px;
+  }
+  .labName {
+    font-size: 12px;
+  }
+  .labHighlight {
+    gap: 4px;
+  }
+  .segmented button {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+  .panel.calendarPanel .btn.compact {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+  .calDay {
+    padding-inline: 1px;
+  }
+  .monthPick {
+    min-width: 108px;
+    font-size: 15px;
+  }
+  .swatches button {
+    width: 21px;
+    height: 21px;
+  }
+}
+@media print {
+  :root {
+    background: white;
+    color: black;
+  }
+  @page {
+    size: A4;
+    margin: 13mm;
+  }
+  .sidebar,
+  .mobileTop,
+  .bottomNav,
+  .toast,
+  .pageHead,
+  .reportFilters,
+  dialog,
+  .scrim {
+    display: none !important;
+  }
+  main {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    min-height: auto;
+  }
+  .panel.report {
+    padding: 0;
+    box-shadow: none;
+    border: 0;
+    margin: 0;
+  }
+  .tableWrap {
+    overflow: visible;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  .reportStats {
+    break-inside: avoid;
+  }
+  td,
+  th {
+    font-size: 9pt;
+    padding: 6px 5px;
+  }
+  td:first-child {
+    white-space: normal;
+  }
+  .report h2 {
+    font-size: 16pt;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (max-width: 680px) {
+  .pickDates {
+    gap: 4px;
+    padding: 12px 9px;
+    grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
+  }
+  .pickDates select {
+    font-size: 12px;
+    padding-inline: 8px 18px;
+    background-position: right 2px center;
+  }
+  .compareRow {
+    grid-template-columns: 1.22fr 1fr 1fr 0.8fr;
+    gap: 6px;
+    padding: 12px 2px;
+    font-size: 12px;
+  }
+  .compareRow:not(.medicationRow) > :last-child {
+    display: none;
+  }
+  .medicationRow {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .compareRow .inlineInfo {
+    gap: 4px;
+  }
+  .compareHeader {
+    font-size: 10px;
+  }
+  .compareRow small {
+    font-size: 11px;
+  }
+  .actionsRow .btn {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+  .actionsRow svg {
+    display: none;
+  }
+  .quantityTop {
+    gap: 2px;
+  }
+  .quantityTop label {
+    font-size: 11.5px;
+  }
+  .unitPick button {
+    min-width: 20px;
+    padding: 3px 4px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 390px) {
+  .quantityTop {
+    flex-wrap: wrap;
+  }
+  .unitPick {
+    position: static;
+  }
+  .compareRow {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .compareHeader {
+    font-size: 10px;
+  }
+}
+.dayDetails {
+  scroll-margin-bottom: 90px;
+}
+.schedulePanel {
+  container-type: inline-size;
+}
+@container (max-width:510px) {
+  .entryLine.planned {
+    flex-wrap: wrap;
+  }
+  .entryLine.planned .entryMain {
+    flex-basis: 100%;
+  }
+  .entryLine.planned .rowActions {
+    margin: 0 0 0 auto;
+    gap: 6px;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .entryLine.planned .btn.compact {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+}
+@container (max-width:345px) {
+  .entryLine.planned .rowActions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .entryLine.planned .btn.compact {
+    font-size: 11.5px;
+    padding-inline: 5px;
+  }
+  .entryLine.planned .skipButton {
+    font-size: 11.5px;
+    padding-inline: 3px;
+  }
+}

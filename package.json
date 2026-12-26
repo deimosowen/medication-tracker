@@ -1,0 +1,51 @@
+{
+  "name": "medication-tracker",
+  "description": "A self-hosted medication journal with a calendar, inventory tracking and lab results.",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "overrides": {
+    "exceljs": {
+      "uuid": "11.1.1",
+      "unzipper": "0.12.5"
+    }
+  },
+  "scripts": {
+    "start": "node build/server/main.js",
+    "dev": "tsx server/main.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "npm run typecheck && tsc -p tsconfig.server.json && vite build",
+    "test": "node --import tsx --test test/all.ts",
+    "test:ui": "playwright test",
+    "import": "tsx scripts/import.ts",
+    "format": "prettier --write src shared server scripts test index.html vite.config.ts playwright.config.ts"
+  },
+  "dependencies": {
+    "@novnc/novnc": "1.7.0",
+    "decimal.js": "^10.6.0",
+    "exceljs": "4.4.0",
+    "lucide-react": "^0.562.0",
+    "pdfjs-dist": "4.10.38",
+    "playwright-core": "1.66.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "ws": "8.23.4",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^20.19.0",
+    "@types/novnc__novnc": "1.7.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/ws": "8.18.2",
+    "@vitejs/plugin-react": "^5.1.1",
+    "prettier": "3.10.3",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  }
+}

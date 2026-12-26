@@ -1,0 +1,54 @@
+.remoteExit {
+  position: sticky;
+  bottom: 0;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.remoteExit .remoteLogout {
+  width: 100%;
+}
+@media (max-width: 960px) {
+  .mobileTop.remoteTop {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    gap: 8px;
+    padding-block: 10px;
+  }
+  .remoteTop .remoteLogout {
+    margin-left: auto;
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  .remoteExit {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  html:has(.remoteTop) {
+    scroll-padding-top: 70px;
+  }
+}
+@media (max-width: 680px) {
+  .pageHead > .actions:has(> .invLoginAction) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pageHead > .actions:has(> .invLoginAction) .btn {
+    white-space: normal;
+    height: 100%;
+  }
+  .sectionTitle .actions:has(> .invLoginAction) {
+    width: 100%;
+  }
+  .sectionTitle .actions:has(> .invLoginAction) .btn,
+  .modalFoot:has(> .invLoginAction) .btn {
+    flex-grow: 1;
+  }
+}
+@media (max-width: 425px) {
+  .pageHead > .actions .invLoginAction svg,
+  .pageHead > .actions .invLoginAction + .btn svg:not(.spin) {
+    display: none;
+  }
+}

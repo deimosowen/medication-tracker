@@ -1,0 +1,250 @@
+.e2Panel {
+  container: e2 / inline-size;
+}
+.e2Tools select {
+  width: auto;
+  max-width: 100%;
+}
+.e2Tools .segmented button {
+  white-space: nowrap;
+}
+.e2Legend,
+.e2Heading,
+.e2Axis,
+.e2Legend span,
+.e2Days,
+.e2Result,
+.e2Row button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.e2Legend,
+.e2Heading {
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.e2Legend,
+.e2Note {
+  font-size: 13px;
+  color: var(--text);
+}
+.e2Note {
+  margin: 8px 0 16px;
+  color: var(--muted);
+}
+.e2Panel > .e2Note:last-child {
+  margin: 14px 0 0;
+}
+.e2Axis,
+.e2Heading {
+  justify-content: space-between;
+}
+.e2Cell {
+  display: block;
+  background: #e6ebf3;
+  height: 18px;
+  border-radius: 3px;
+  flex: 1;
+}
+.e2Legend .e2Cell {
+  flex: 0 0 13px;
+  height: 13px;
+}
+.e2Cell[data-before='true'] {
+  background: var(--main);
+}
+.e2Cell[data-uncertain='true'] {
+  background: repeating-linear-gradient(130deg, #ffdfb4 0 3px, #c37319 3px 5px);
+}
+.e2Cell[data-before='true'][data-uncertain='true'] {
+  box-shadow: inset 0 8px var(--main);
+}
+.e2Days {
+  gap: 2px;
+}
+.e2Days .e2Cell:hover {
+  outline: 1px solid var(--ink);
+  outline-offset: 1px;
+}
+.e2Table {
+  table-layout: fixed;
+}
+.e2Table th,
+.e2Table td {
+  vertical-align: middle;
+  text-align: left;
+}
+.e2Table thead th:first-child {
+  width: 140px;
+  border-radius: 10px 0 0 10px;
+}
+.e2Table thead th:nth-child(2) {
+  width: 30%;
+}
+.e2Table thead th:last-child {
+  width: 112px;
+  border-radius: 0 10px 10px 0;
+}
+.e2Row {
+  cursor: pointer;
+}
+.e2Row th {
+  background: transparent;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink);
+}
+.e2Row:is(:hover, :focus-within, [data-open='true']) {
+  background: var(--soft);
+}
+.e2Row svg {
+  color: var(--muted);
+}
+.e2Row[data-open='true'] svg {
+  transform: rotate(180deg);
+  color: var(--main);
+}
+.e2Row td small,
+.e2Record [data-uncertain='true'] {
+  color: var(--orange);
+}
+.e2Result strong {
+  min-width: 4em;
+  color: var(--ink);
+  font-size: 14px;
+}
+.e2Track {
+  flex: 1;
+  background: #ebf4f4;
+}
+.e2Track,
+.e2Track i {
+  height: 7px;
+  border-radius: 8px;
+}
+.e2Track i {
+  display: block;
+  background: #26a293;
+}
+.e2Unit {
+  display: none;
+}
+.e2Table .e2Expanded {
+  padding: 0;
+  white-space: normal;
+  max-width: none;
+}
+.e2Details {
+  padding: 16px;
+  background: var(--soft);
+}
+.e2Details p,
+.e2Record {
+  margin-top: 10px;
+}
+.e2Record {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  background: white;
+  padding: 10px 14px;
+  border-radius: 10px;
+  width: 100%;
+}
+.e2Record:hover {
+  background: var(--blue-bg);
+}
+.e2Record span:first-child {
+  color: var(--main-ink);
+}
+.e2Record span:nth-child(2) {
+  color: var(--muted);
+}
+@container e2 (max-width: 670px) {
+  .e2Table,
+  .e2Table tbody,
+  .e2Table tr,
+  .e2Table td {
+    display: block;
+    width: 100%;
+    max-width: none;
+  }
+  .e2Table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .e2Table .e2Row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-top: 1px solid var(--line);
+    padding: 12px 0;
+    gap: 10px 8px;
+  }
+  .e2Row th,
+  .e2Row td {
+    padding: 0;
+    border: 0;
+  }
+  .e2Row td:nth-child(3) {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .e2Row td:last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .e2Row td:last-child::before {
+    content: 'Дни с записью';
+    color: var(--muted);
+    margin-right: auto;
+  }
+  .e2Unit {
+    display: inline;
+    font-weight: 400;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .e2Result {
+    display: grid;
+    justify-items: end;
+    width: min(130px, 42cqw);
+    text-align: right;
+  }
+  .e2Track {
+    width: 100%;
+  }
+  .e2Record {
+    grid-template-columns: 1fr auto;
+  }
+  .e2Record span:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@container e2 (max-width: 510px) {
+  .e2Tools,
+  .e2Tools .segmented,
+  .e2Tools select {
+    width: 100%;
+  }
+  .e2Tools .segmented button {
+    padding-inline: 5px;
+  }
+  .e2Record {
+    grid-template-columns: 1fr;
+  }
+  .e2Row td:last-child {
+    flex-wrap: wrap;
+    gap: 2px 6px;
+  }
+  .e2Row td:last-child small {
+    flex-basis: 100%;
+  }
+}

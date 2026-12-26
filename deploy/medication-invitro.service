@@ -1,0 +1,13 @@
+[Unit]
+Description=Medication laboratory worker
+After=docker.service
+Requires=docker.service
+[Service]
+Type=simple
+ExecStart=/opt/medication-journal/browser/browser.sh worker
+ExecStop=-/usr/bin/docker stop -t 15 medication-invitro
+Restart=always
+RestartSec=8
+TimeoutStopSec=30
+[Install]
+WantedBy=multi-user.target

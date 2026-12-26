@@ -1,0 +1,850 @@
+/* Обзор начинается с выбранного дня */
+:root {
+  --bg: #f4f6fb;
+  --main: #345fe4;
+  --main-ink: #254ed1;
+  --ink: #17243a;
+  --shadow: 0 3px 14px #2c426407, 0 1px 3px #25354d03;
+}
+.plannerOverview {
+  gap: 20px;
+  align-items: stretch;
+}
+.plannerOverview > .homeStock {
+  min-width: 0;
+  margin: 0;
+}
+.plannerOverview .heroEstimate {
+  margin-top: 13px;
+  border-radius: 10px;
+}
+.plannerOverview .heroCount {
+  margin: 8px 0 3px;
+}
+.plannerOverview .heroCount span {
+  font-size: 13px;
+}
+.plannerOverview .stockHero {
+  padding: 18px 22px;
+  min-height: 180px;
+  border-radius: 18px;
+}
+.plannerOverview .bottleArt {
+  width: 37.5%;
+  right: 0;
+}
+.plannerOverview .heroGrid {
+  gap: 13px;
+}
+.plannerOverview .homeStock > .sectionTitle {
+  margin: 1px 2px 12px;
+}
+.plannerOverview .schedulePanel {
+  padding: 22px 24px;
+  min-width: 0;
+}
+.plannerOverview .schedulePanel > .sectionTitle {
+  margin-bottom: 18px;
+}
+.schedulePanel .dayCaption {
+  margin-bottom: 8px;
+}
+.schedulePanel .dayCaption h3 {
+  font-size: 16px;
+  letter-spacing: -0.3px;
+}
+.schedulePanel .events {
+  margin: 0 0 14px;
+  flex: 0 1 auto;
+}
+.schedulePanel .nextEvent,
+.schedulePanel > .detailLink:last-child {
+  margin-top: auto;
+}
+.schedulePanel .nextEvent {
+  padding-block: 11px;
+}
+.schedulePanel .week {
+  margin-bottom: 18px;
+}
+.schedulePanel .weekday {
+  background: #f5f7fb;
+  min-height: 72px;
+  justify-content: center;
+  transition:
+    background 0.16s,
+    box-shadow 0.16s,
+    transform 0.16s;
+}
+.schedulePanel .weekday:hover {
+  background: #e8efff;
+  transform: translateY(-2px);
+}
+.schedulePanel .weekday[aria-pressed='true'] {
+  background: linear-gradient(140deg, #4c7bff, #2852d2);
+  box-shadow: 0 4px 11px #305fd432;
+  color: #fff;
+}
+.schedulePanel .weekday[aria-pressed='true'] b {
+  color: #fff;
+}
+.blankDay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 470;
+  gap: 6px;
+  color: #526787;
+  width: 100%;
+  padding: 12px;
+  border: 1px dashed #cbd6e7;
+  border-radius: 12px;
+}
+.blankDay:hover {
+  color: var(--main-ink);
+  background: #f6f9ff;
+  border-color: #96b5ff;
+}
+.overviewResults {
+  margin-top: 20px;
+}
+.overviewResults .latestPanel > .sectionTitle {
+  margin-bottom: 12px;
+}
+@media (min-width: 801px) {
+  .plannerOverview {
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  }
+  .plannerOverview > .homeStock {
+    display: flex;
+    flex-direction: column;
+  }
+  .plannerOverview > .homeStock .heroGrid {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    flex: 1;
+  }
+  .overviewResults .latestPanel {
+    display: grid;
+    grid-template-columns: minmax(210px, 1.42fr) minmax(0, 4fr);
+    gap: 8px 22px;
+    padding-block: 19px;
+  }
+  .overviewResults .latestPanel > .sectionTitle {
+    grid-column: 1/-1;
+    margin-bottom: 4px;
+  }
+  .overviewResults .labHighlights {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: 1fr;
+    margin: 0;
+    gap: 0;
+    align-items: stretch;
+  }
+  .overviewResults .labHighlight {
+    padding: 5px clamp(8px, 1.2vw, 22px);
+    grid-template-columns: minmax(0, 1fr) minmax(35px, 42%);
+    gap: 3px 5px;
+  }
+  .overviewResults .labHighlight + .labHighlight {
+    border-top: none;
+    border-left: 1px solid var(--line);
+  }
+  .overviewResults .labHighlight .labName {
+    grid-column: 1/-1;
+    font-size: 13px;
+  }
+  .overviewResults .labHighlight .labValue {
+    grid-row: 2;
+    grid-column: 1;
+    text-align: left;
+  }
+  .overviewResults .labHighlight .labValue b {
+    font-size: 18px;
+    font-weight: 650;
+  }
+  .overviewResults .labHighlight .spark {
+    grid-row: 2;
+    grid-column: 2;
+    max-width: 85px;
+  }
+  .overviewResults .labSummary {
+    padding: 12px;
+    gap: 9px;
+  }
+  .overviewResults .labSummary small {
+    font-size: 11.5px;
+  }
+  .overviewResults .latestPanel > .bottomLink {
+    display: none;
+  }
+  .overviewResults .latestPanel > .empty {
+    grid-column: 1/-1;
+  }
+}
+@media (min-width: 801px) and (max-width: 1120px) {
+  .plannerOverview .stockHero {
+    padding: 17px;
+  }
+  .plannerOverview .heroName {
+    font-size: 16px;
+  }
+  .plannerOverview .heroCount {
+    gap: 5px;
+    font-size: 26px;
+  }
+  .plannerOverview .heroEstimate {
+    font-size: 12px;
+    padding: 8px;
+    gap: 4px;
+    max-width: 88%;
+  }
+  .plannerOverview .heroSubtitle {
+    font-size: 11.5px;
+  }
+  .plannerOverview .schedulePanel {
+    padding: 17px;
+  }
+  .overviewResults .labSummary .flaskIcon {
+    display: none;
+  }
+  .overviewResults .latestPanel {
+    grid-template-columns: minmax(166px, 1fr) minmax(0, 3fr);
+    column-gap: 5px;
+  }
+}
+@media (max-width: 800px) {
+  .plannerOverview {
+    grid-template-columns: 1fr;
+  }
+  .plannerOverview .schedulePanel {
+    padding: 18px;
+  }
+  .plannerOverview .stockHero {
+    padding: 16px;
+    min-height: 167px;
+  }
+  .plannerOverview .schedulePanel .week {
+    margin-bottom: 16px;
+  }
+  .schedulePanel .weekday {
+    min-height: 64px;
+  }
+  .plannerOverview .heroGrid {
+    gap: 11px;
+  }
+  .overviewResults {
+    margin-top: 16px;
+  }
+}
+
+/* Карточки быстрого ввода */
+.quickPicks {
+  margin-bottom: 18px;
+}
+.quickTitle,
+.quickTitle h3,
+.quickDrugTop,
+.copyRow,
+.entrySelect,
+.expandEntry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.quickTitle {
+  justify-content: space-between;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.quickTitle h3 {
+  font-size: 14px;
+  letter-spacing: -0.12px;
+  font-weight: 590;
+  gap: 6px;
+}
+.quickTitle h3 svg {
+  color: var(--muted);
+}
+.quickTitle .link {
+  font-size: 12.5px;
+  min-height: 26px;
+  gap: 6px;
+}
+.quickGrid,
+.historyPills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.quickDrug {
+  min-width: 0;
+  border-radius: 15px;
+  padding: 13px 15px 12px;
+  background: color-mix(in srgb, var(--accent) 5%, white);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, white);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.quickDrug:hover {
+  border-color: var(--accent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 12%, transparent);
+  transform: translateY(-1px);
+}
+.quickDrugTop {
+  margin-bottom: 4px;
+}
+.quickDrugTop b {
+  font-size: 14.5px;
+  font-weight: 620;
+  letter-spacing: -0.25px;
+}
+.quickDrugTop > .drugIcon {
+  background: white;
+  border-radius: 10px;
+}
+.quickDrugTop > svg {
+  margin-left: auto;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.quickValue {
+  font-size: 15px;
+  font-weight: 570;
+  letter-spacing: -0.2px;
+  color: color-mix(in srgb, var(--accent) 76%, #071736);
+}
+.quickDrug small,
+.historyPills small {
+  font-size: 11.5px;
+  color: #657692;
+}
+.daySheet {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.daySheet .quickPicks {
+  margin: 0;
+}
+.daySheet .sheetExisting {
+  container-type: inline-size;
+}
+.daySheet .entryLine:first-child {
+  padding-top: 2px;
+}
+.daySheet .entryLine:last-child {
+  padding-bottom: 0;
+}
+.sheetLinks {
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+}
+.sheetLinks .inlineLinks {
+  margin: 12px 0 0;
+  justify-content: space-between;
+}
+.chooseDrug h3 {
+  font-size: 14px;
+  margin-bottom: 7px;
+}
+.copyRows {
+  display: grid;
+  gap: 10px;
+}
+.copyRow {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 15px;
+  cursor: pointer;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.copyRow:has(:checked) {
+  background: #f6f9ff;
+  border-color: #cddcff;
+}
+.copyRow > span {
+  display: grid;
+  gap: 2px;
+}
+.copyRow > span > span {
+  color: var(--text);
+  font-size: 13px;
+}
+.copyRow .dot {
+  flex-shrink: 0;
+}
+.entryBack svg {
+  transform: rotate(180deg);
+}
+dialog:has(.doseWorkspace, .daySheet, .copyRows) {
+  width: min(544px, calc(100vw - 24px));
+}
+dialog:has(.doseWorkspace) .modalContent {
+  gap: 14px;
+}
+dialog:has(.doseWorkspace) .modalHead {
+  padding-bottom: 14px;
+}
+dialog:has(.daySheet) .modalHead .muted {
+  margin-top: 2px;
+}
+.editWhen {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(145px, 1fr);
+  align-items: end;
+  gap: 13px;
+}
+.entrySelect {
+  min-width: 0;
+}
+.entrySelect select {
+  font-weight: 550;
+  min-width: 0;
+}
+.editWhen > .field > span {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.doseWorkspace {
+  padding: 16px;
+  border: 1px solid #e1e8f4;
+  border-radius: 16px;
+  background: #f5f8fe;
+}
+.doseWorkspace .quickTitle {
+  margin-bottom: 8px;
+}
+.doseWorkspace .quickTitle h3 {
+  font-size: 13px;
+}
+.amountHistory {
+  margin-bottom: 13px;
+}
+.historyPills button {
+  padding: 10px 12px;
+  border: 1px solid #dfe5ef;
+  border-radius: 11px;
+  background: white;
+  color: #334864;
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.historyPills button:hover {
+  border-color: #a6bcfa;
+}
+.historyPills button[aria-pressed='true'] {
+  border: 1px solid #497af2;
+  background: #e8f0ff;
+  color: #254fca;
+  box-shadow: inset 0 0 0 0.4px #497af2;
+}
+.historyPills button[aria-pressed='true'] small {
+  color: #3f60a0;
+}
+.historyPills small {
+  margin-top: 3px;
+  font-size: 11.5px;
+}
+.doseFields.converted {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+.doseFields > svg {
+  margin-bottom: 16px;
+  color: #738bc0;
+}
+.doseFields .inputWith {
+  min-height: 51px;
+  border-radius: 11px;
+}
+.doseFields .inputWith input:not([type='checkbox'], [type='radio'], [type='file']) {
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  font-weight: 630;
+  line-height: 1.35;
+  padding-right: 2px;
+}
+.doseFields .inputWith input::placeholder {
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.strengthNote,
+.doseWorkspace > small {
+  font-size: 12px;
+  line-height: 1.45;
+  margin-top: 9px;
+  overflow-wrap: anywhere;
+}
+.expandEntry {
+  font-size: 13px;
+  font-weight: 480;
+  color: #546782;
+  width: 100%;
+  min-height: 31px;
+}
+.expandEntry:hover {
+  color: var(--main);
+}
+.expandEntry svg:last-child {
+  margin-left: auto;
+}
+.expandEntry[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.extraFields .formGrid {
+  margin-top: 10px;
+}
+
+/* Доступное действие на каждой дате */
+.calPlus {
+  opacity: 0;
+  color: var(--main);
+}
+.calDay:focus-visible .calPlus,
+.calDay:hover .calPlus,
+.calDay[aria-pressed='true'] .calPlus {
+  opacity: 1;
+}
+.calEvent em {
+  display: none;
+  font-style: normal;
+  font-size: 10px;
+  white-space: nowrap;
+  letter-spacing: -0.15px;
+  margin-left: auto;
+}
+@media (min-width: 801px) {
+  .calDay {
+    padding: 7px;
+    min-height: 98px;
+  }
+  .calDay .calEvent {
+    color: color-mix(in srgb, var(--accent) 68%, #1d3046);
+    background: color-mix(in srgb, var(--accent) 8%, #fff);
+    padding: 3px 5px;
+    line-height: 1.2;
+    gap: 4px;
+    font-weight: 510;
+  }
+  .calDay .calEvent.skipped {
+    color: var(--muted);
+    background: #f4f6fa;
+  }
+  .calDay .calEvent.planned {
+    background: white;
+    outline: 1px dashed color-mix(in srgb, var(--accent) 50%, white);
+    outline-offset: -1px;
+  }
+  .calDay .calEvent.done svg {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .calEvent .dot {
+    flex-shrink: 0;
+    width: 5px;
+    height: 5px;
+  }
+  .calDay:hover {
+    box-shadow: inset 0 0 0 1px #98b3ff;
+  }
+}
+@media (min-width: 1280px) {
+  .calEvent em {
+    display: block;
+  }
+}
+@container (max-width:420px) {
+  .quickDrug {
+    padding: 11px 10px;
+  }
+  .quickTitle .link {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .quickGrid {
+    gap: 8px;
+  }
+  .quickDrugTop {
+    gap: 6px;
+  }
+  .quickDrugTop b {
+    font-size: 13px;
+  }
+  .quickDrugTop > .drugIcon {
+    width: 26px !important;
+    height: 26px !important;
+  }
+  .quickValue {
+    font-size: 13px;
+  }
+}
+@media (max-width: 540px) {
+  .plannerOverview .schedulePanel {
+    padding: 15px 13px;
+  }
+  .schedulePanel .dayCaption h3 {
+    font-size: 14px;
+  }
+  .schedulePanel .dayCaption,
+  .schedulePanel .dayCaption .actions {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .schedulePanel .dayCaption .btn {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  dialog:has(.doseWorkspace, .daySheet, .copyRows) {
+    width: 100%;
+    max-width: 100%;
+    max-height: 95dvh;
+    margin: auto 0 0;
+    border-radius: 21px 21px 0 0;
+  }
+  dialog:has(.doseWorkspace, .daySheet, .copyRows) .modalFoot {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  dialog:has(.daySheet) .modalContent {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+  .daySheet {
+    container-type: inline-size;
+  }
+  .doseWorkspace {
+    padding: 12px;
+  }
+  .doseFields.converted {
+    gap: 7px;
+    grid-template-columns: minmax(0, 1fr) 15px minmax(0, 1fr);
+  }
+  .doseFields > svg {
+    width: 15px;
+  }
+  .doseFields .inputWith span {
+    padding-right: 7px;
+    font-size: 12px;
+  }
+  .doseFields .inputWith input::placeholder {
+    font-size: 11px;
+  }
+  .doseFields .inputWith input:not([type='checkbox'], [type='radio'], [type='file']) {
+    padding-left: 8px;
+    font-size: 18px;
+  }
+  .historyPills {
+    gap: 7px;
+  }
+  .historyPills button {
+    padding: 8px 9px;
+    font-size: 12px;
+  }
+  .editWhen {
+    grid-template-columns: minmax(0, 1fr) minmax(124px, 0.73fr);
+    gap: 9px;
+  }
+  .editWhen .drugIcon {
+    display: none;
+  }
+  .editWhen select {
+    font-size: 13px;
+  }
+  .editWhen input[type='date'] {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .modalFoot .leftActions:has(.btn.entryBack) {
+    flex-basis: auto;
+  }
+  .modalFoot .leftActions .btn.entryBack {
+    padding-inline: 1px;
+    font-size: 12px;
+  }
+  .calPlus {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .quickDrugTop > svg,
+  .entryBack svg,
+  .schedulePanel .quickTitle h3 svg {
+    display: none;
+  }
+  .quickDrugTop b {
+    font-size: 12px;
+  }
+  .quickDrug {
+    padding-inline: 8px;
+  }
+  .quickDrug small,
+  .quickValue {
+    font-size: 11.5px;
+  }
+  .quickTitle h3,
+  .quickTitle .link {
+    font-size: 11.5px;
+  }
+  .historyPills button {
+    font-size: 11.5px;
+    padding-inline: 6px;
+  }
+  .doseWorkspace {
+    padding: 10px;
+  }
+  dialog:has(.doseWorkspace) .modalFoot {
+    gap: 5px;
+  }
+  dialog:has(.doseWorkspace) .modalFoot .btn {
+    font-size: 11.5px;
+    min-height: 38px;
+    padding-inline: 7px;
+  }
+}
+.sheetLinks {
+  border: 0;
+  padding: 0;
+}
+.sheetLinks .inlineLinks {
+  border-top: 1px solid var(--line);
+  margin-top: 0;
+  padding-top: 15px;
+}
+.sheetLinks:has(.detailLink) .inlineLinks {
+  margin-top: 12px;
+}
+.sheetExisting .entryLine .rowActions {
+  margin-right: 0;
+}
+.plannerOverview .quickTitle h3,
+.daySheet .quickTitle h3 {
+  margin: 0;
+}
+.calendarPanel .mobileFilters {
+  display: none;
+}
+@media (min-width: 801px) {
+  .calendarPanel .plannedKey {
+    background: white;
+    border: 1px dashed #829de1;
+  }
+  .calDay .calEvent {
+    padding-inline: 5px;
+    gap: 3px;
+  }
+  .calDay .calEvent em {
+    flex-shrink: 0;
+  }
+}
+@media (min-width: 1280px) and (max-width: 1450px) {
+  .calDay .calEvent .dot {
+    display: none;
+  }
+  .calDay .calEvent.done svg {
+    width: 10px;
+  }
+  .calDay .calEvent span {
+    letter-spacing: -0.24px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 680px) {
+  .calendarPanel .calTools {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .calendarPanel .mobileFilters {
+    display: inline-flex;
+    font-size: 12px;
+    min-height: 39px;
+    min-width: 100px;
+  }
+  .calendarPanel .filters.monthFilters {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .calendarPanel .filters.monthFilters > .segmented {
+    width: auto;
+    flex: 1;
+  }
+  .calendarPanel .monthFilters select {
+    order: 2;
+    min-width: 0;
+    flex: 1 1 43%;
+  }
+  .calendarPanel .monthFilters:not(.expanded) select {
+    display: none;
+  }
+  .calendarPanel .calTools > .actions:first-child {
+    width: 100%;
+  }
+  .calendarPanel .calTools > .actions:first-child .btn {
+    margin-left: auto;
+  }
+  .calendarPanel .calDay {
+    align-items: center;
+    padding: 5px 1px;
+    position: relative;
+  }
+  .calendarPanel .calTop {
+    font-size: 13px;
+  }
+  .calendarPanel .calTop > span {
+    position: absolute;
+    right: 1px;
+    top: 3px;
+  }
+  .calendarPanel .calEvents {
+    padding: 0;
+  }
+  .calendarPanel .calDay .calEvent {
+    padding: 0;
+    background: transparent;
+  }
+  .calendarPanel .calDay .calEvent.planned .dot {
+    box-shadow: 0 0 0 1px currentColor;
+    outline: 1px solid #fff;
+  }
+  .calendarPanel .calDay .calEvent.skipped .dot {
+    background: #a5afc0 !important;
+  }
+  .plannerOverview .schedulePanel .week {
+    gap: 3px;
+    margin-inline: -9px;
+    grid-template-columns: 20px repeat(7, minmax(0, 1fr)) 20px;
+  }
+  .plannerOverview .week .iconBtn {
+    width: 20px;
+  }
+}
+@media (max-width: 380px) {
+  .calendarPanel .calTop > span {
+    right: 0;
+    top: 0;
+  }
+  .calendarPanel .filters.monthFilters > .segmented button {
+    padding-inline: 6px;
+  }
+  .calendarPanel .calDay .calTop b {
+    width: 22px;
+  }
+  .blankDay {
+    font-size: 12px;
+  }
+}
+.dayDetails .entryLine .rowActions,
+.monthlyList .entryLine .rowActions,
+.schedulePanel .entryLine .rowActions {
+  margin-right: 0;
+}

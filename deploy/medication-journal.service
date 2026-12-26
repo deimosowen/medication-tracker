@@ -1,0 +1,38 @@
+[Unit]
+Description=Medication journal (private HTTPS proxy)
+After=network.target
+[Service]
+Type=simple
+User=medication-journal
+Group=medication-journal
+WorkingDirectory=/opt/medication-journal/app
+Environment=NODE_ENV=production TZ=UTC
+Environment=MEDLOG_SOCKET=/run/medication-journal/medication.sock
+Environment=MEDLOG_ORIGIN=https://medication.example.org
+Environment=MEDLOG_PASSWORD_FILE=/var/lib/medication-journal/access/password.scrypt
+Environment=DATA_DIR=/var/lib/medication-journal/records
+Environment=INVITRO_BRIDGE=/var/lib/medication-journal/bridge
+ExecStart=/usr/bin/node build/server/main.js
+ExecStopPost=-/usr/bin/unlink /run/medication-journal/medication.sock
+Restart=on-failure
+RestartSec=4
+RuntimeDirectory=medication-journal
+RuntimeDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectControlGroups=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/medication-journal/records /var/lib/medication-journal/access /var/lib/medication-journal/bridge /run/medication-journal
+InaccessiblePaths=/var/lib/medication-journal/profile
+MemoryMax=768M
+[Install]
+WantedBy=multi-user.target

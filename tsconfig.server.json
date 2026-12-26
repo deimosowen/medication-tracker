@@ -1,0 +1,8 @@
+{
+ "extends": "./tsconfig.json",
+ "compilerOptions": {
+  "module": "NodeNext", "moduleResolution": "NodeNext", "outDir": "build", "rootDir": ".",
+  "types": ["node"], "sourceMap": false
+ },
+ "include": ["server", "shared"]
+}

@@ -1,0 +1,639 @@
+.iaRoot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.iaRoot .panel + .panel {
+  margin-top: 0;
+}
+.iaDates,
+.iaNav,
+.iaNav a,
+.iaKicker,
+.iaInjection,
+.iaLegend,
+.iaLegend span,
+.iaPointInfo,
+.iaQHeader,
+.iaNotice,
+.iaMethod summary,
+.iaPrefs summary,
+.iaFact,
+.iaFooter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.iaDates input {
+  width: 152px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--ink);
+}
+.iaDates .iconBtn {
+  background: white;
+  border: 1px solid var(--line);
+  width: 36px;
+  height: 38px;
+  border-radius: 11px;
+}
+.iaDates .iconBtn:hover {
+  background: var(--blue-bg);
+}
+.iaDates .iconBtn svg {
+  width: 17px;
+}
+.iaNav {
+  gap: 24px;
+  border-bottom: 1px solid #dfe5ef;
+  margin-top: -6px;
+}
+.iaNav a {
+  color: #576983;
+  font-size: 14px;
+  font-weight: 550;
+  padding: 6px 3px 14px;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+.iaNav a:hover,
+.iaNav a[aria-current] {
+  color: var(--main-ink);
+}
+.iaNav a[aria-current] {
+  border-color: var(--main);
+}
+.iaCompare {
+  display: grid;
+  grid-template-columns: minmax(310px, 0.84fr) minmax(0, 1.55fr);
+  gap: 20px;
+}
+.iaMorning {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  background: linear-gradient(140deg, #edf4ff 0, #f6f9ff 60%, #fff);
+  border-color: #dae6fa;
+}
+.iaKicker {
+  color: var(--main-ink);
+  font-weight: 600;
+  font-size: 13px;
+}
+.iaMorning h2 {
+  font-size: clamp(20px, 1.7vw, 25px);
+  letter-spacing: -0.7px;
+  line-height: 1.2;
+}
+.iaMorning p,
+.iaIssues,
+.iaMethod p,
+.iaPrefs p,
+.iaNotice {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #53657f;
+}
+.iaMorning p,
+.iaMethod p,
+.iaPrefs p,
+.iaFact p {
+  margin-top: 8px;
+}
+.iaMorning .iaNumber {
+  display: block;
+  color: var(--main-ink);
+  font-size: 30px;
+}
+.iaNumber small {
+  display: inline;
+}
+.iaActual {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #08755b;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.iaInjection {
+  border-radius: 14px;
+  border: 1px solid #dce5f4;
+  background: #fff;
+  gap: 11px;
+  text-align: left;
+  padding: 13px 15px;
+  color: var(--text);
+  font-size: 14px;
+  width: 100%;
+}
+.iaInjection span {
+  flex: 1;
+}
+.iaInjection small,
+.iaPointInfo small {
+  margin-top: 2px;
+  color: #60718a;
+  font-size: 12px;
+}
+.iaInjection svg {
+  color: var(--main);
+}
+.iaInjection:hover {
+  border-color: #8eaff9;
+}
+.iaIssues {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.iaIssues li {
+  position: relative;
+  padding-left: 14px;
+}
+.iaIssues li + li {
+  margin-top: 4px;
+}
+.iaIssues li::before {
+  content: '';
+  position: absolute;
+  top: 0.61em;
+  left: 1px;
+  background: #7692c3;
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+}
+.iaLast {
+  margin-top: auto;
+}
+.iaChart {
+  display: flex;
+  flex-direction: column;
+}
+.iaChart .sectionTitle {
+  margin-bottom: 13px;
+}
+.iaUnit {
+  color: var(--muted);
+  font-size: 12px;
+}
+.iaLegend {
+  gap: 7px 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #5a6c85;
+}
+.iaLegend span {
+  gap: 6px;
+}
+.iaLegend i,
+.iaPoint i {
+  display: block;
+  background: var(--main);
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+}
+.iaLegend .iaProp,
+.iaPoint.iaProp i {
+  background: #008b7b;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+.iaLegend .iaMark {
+  border-radius: 2px;
+  background: #e6eeff;
+  border: 1px solid #bed3fa;
+}
+.iaPlot {
+  isolation: isolate;
+  position: relative;
+  min-height: 180px;
+  flex: 1;
+  margin: 26px 8px 0 34px;
+}
+.iaTick,
+.iaRule,
+.iaRule span,
+.iaInterval,
+.iaPoint {
+  position: absolute;
+}
+.iaRule {
+  width: 100%;
+  border-top: 1px dashed #e2e8f1;
+  z-index: -1;
+}
+.iaRule span,
+.iaTick {
+  font-size: 11.5px;
+  color: #687b94;
+}
+.iaRule span {
+  right: calc(100% + 10px);
+  transform: translateY(-55%);
+}
+.iaTick {
+  top: calc(100% + 7px);
+  transform: translateX(-50%);
+}
+.iaInterval {
+  pointer-events: none;
+  bottom: 0;
+  top: 0;
+  transform: translateX(-50%);
+  background: #eff4ff;
+  z-index: -2;
+  border-radius: 7px;
+}
+.iaPoint {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  translate: -50% -50%;
+  border-radius: 50%;
+  color: var(--orange);
+  transition: box-shadow 0.16s ease;
+}
+.iaPoint i {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid white;
+  box-shadow: 0 1px 3px #254dac22;
+}
+.iaPoint svg {
+  background: white;
+  border-radius: 5px;
+}
+.iaTrials {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 8px;
+  color: #526682;
+}
+.iaTrials b {
+  color: var(--ink);
+}
+.iaTrials span:not(:first-child) {
+  text-align: right;
+}
+.iaPointInfo .iconBtn {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.iaPointInfo .actions {
+  gap: 5px;
+}
+.iaPointInfo .link {
+  margin-left: 5px;
+}
+.iaPoint:hover,
+.iaPoint[aria-pressed='true'],
+.iaPoint:focus-visible {
+  z-index: 2;
+  background: #3065e816;
+  box-shadow: inset 0 0 0 1.5px #3065e85e;
+}
+.iaAxis {
+  margin: 31px 0 12px;
+  text-align: center;
+  color: #64758d;
+  font-size: 12px;
+}
+.iaPointInfo {
+  border-radius: 13px;
+  background: var(--soft);
+  padding: 12px 16px;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text);
+  flex-wrap: wrap;
+}
+.iaPointInfo b {
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 14px;
+}
+.iaPrefs {
+  margin: -4px 4px;
+  justify-self: start;
+}
+.iaPrefs summary,
+.iaMethod summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--main-ink);
+  font-size: 13px;
+  font-weight: 550;
+  width: fit-content;
+}
+.iaPrefs summary::-webkit-details-marker,
+.iaMethod summary::-webkit-details-marker {
+  display: none;
+}
+.iaMethod[open] summary svg:last-child,
+.iaPrefs[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.iaCheck {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.iaPill {
+  background: var(--blue-bg);
+  color: var(--main-ink);
+  border-radius: 20px;
+  font-size: 12px;
+  padding: 6px 12px;
+  font-weight: 550;
+}
+.iaValidationGrid {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(440px, 1.7fr);
+  gap: 25px;
+  align-items: center;
+}
+.iaValidationGrid small {
+  margin-top: 5px;
+}
+.iaBars {
+  display: grid;
+  gap: 14px;
+}
+.iaBars > div {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 164px 1fr 106px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text);
+}
+.iaBars > div > div {
+  background: var(--soft);
+  border-radius: 10px;
+}
+.iaBars i {
+  display: block;
+  background: var(--main);
+  height: 9px;
+  border-radius: 10px;
+}
+.iaBars > div + div i {
+  background: #a7b6ce;
+}
+.iaBars b {
+  text-align: right;
+}
+.iaMethod {
+  border-top: 1px solid var(--line);
+  margin-top: 19px;
+  padding-top: 15px;
+}
+.iaTr {
+  display: grid;
+  grid-template-columns: 0.86fr 1.12fr 1.35fr 0.82fr 1.35fr;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 13px 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+.iaTr button {
+  justify-self: start;
+  text-align: left;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.iaTr[data-current='true'] {
+  background: var(--blue-bg);
+  border-radius: 8px;
+}
+.iaReading {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+.iaReading svg {
+  color: var(--muted);
+  flex: none;
+}
+.iaToDate small {
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+.iaReading:hover,
+.iaToDate:hover {
+  color: var(--main);
+}
+.iaTableHead {
+  padding-block: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  border: none;
+}
+.iaOk {
+  color: var(--green);
+}
+.iaDim {
+  color: #63748b;
+}
+.iaFooter {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13px;
+}
+.iaNotice {
+  border-radius: 14px;
+  background: #e9f1ff;
+  padding: 14px 18px;
+  gap: 10px;
+  align-items: flex-start;
+  color: #3c577d;
+}
+.iaNotice svg {
+  margin-top: 2px;
+  flex: none;
+  color: var(--main-ink);
+}
+.iaQHeader {
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.iaQHeader .btn {
+  margin-left: auto;
+}
+.iaSpark,
+.iaFact > span {
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  width: 50px;
+  height: 50px;
+  color: #6155d9;
+  background: #f0edff;
+  flex: none;
+}
+.iaQwen .iaKicker {
+  color: #6456bb;
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+.iaQwen > p,
+.iaQwen .iaNotice,
+.iaQwen .hint,
+.iaQwen [aria-live] > p {
+  margin-top: 20px;
+}
+.iaQwen p {
+  color: #53657f;
+  line-height: 1.65;
+}
+.iaFact {
+  align-items: flex-start;
+  margin-top: 22px;
+  gap: 16px;
+}
+.iaFact > span {
+  width: 30px;
+  height: 30px;
+  font-weight: 600;
+  border-radius: 50%;
+}
+.iaFact .link {
+  margin-top: 6px;
+}
+@media (min-width: 961px) and (max-width: 1130px) {
+  .iaCompare {
+    grid-template-columns: 292px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .iaCompare .panel {
+    padding: 18px;
+  }
+  .iaBars > div {
+    grid-template-columns: 155px 1fr 95px;
+    font-size: 12px;
+  }
+  .iaValidationGrid {
+    grid-template-columns: 1fr 1.8fr;
+  }
+}
+@media (max-width: 800px) {
+  .iaCompare,
+  .iaValidationGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .iaNav {
+    gap: 16px;
+  }
+  .iaNav a {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .iaTr {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+    padding: 14px 5px;
+  }
+  .iaTr > :last-child {
+    grid-column: span 2;
+    font-size: 12px;
+  }
+  .iaTableHead {
+    display: none;
+  }
+}
+@media (max-width: 610px) {
+  .iaDates {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .iaDates .btn {
+    width: auto;
+    flex: none;
+    padding-inline: 12px;
+  }
+  .iaDates input {
+    width: 141px;
+    padding-inline: 7px;
+  }
+  .iaNav {
+    margin: 0;
+    gap: 2px;
+    justify-content: space-between;
+    align-items: stretch;
+  }
+  .iaNav a {
+    flex-direction: column;
+    justify-content: flex-start;
+    font-size: 12px;
+    text-align: center;
+    line-height: 1.35;
+    padding: 4px 4px 9px;
+  }
+  .iaNav a:nth-child(2) {
+    max-width: 115px;
+  }
+  .iaRoot {
+    gap: 16px;
+  }
+  .iaChart .sectionTitle {
+    gap: 4px;
+  }
+  .iaLegend {
+    font-size: 11px;
+    gap: 5px 10px;
+  }
+  .iaPlot {
+    margin-left: 27px;
+    margin-right: 3px;
+  }
+  .iaPointInfo {
+    padding: 10px 12px;
+  }
+  .iaBars > div {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .iaBars > div > div {
+    grid-column: span 2;
+    grid-row: 2;
+  }
+  .iaQHeader .btn {
+    width: 100%;
+  }
+  .iaSpark {
+    display: none;
+  }
+  .iaNotice {
+    padding: 12px;
+    font-size: 12px;
+  }
+  .iaPrefs .check {
+    white-space: normal;
+    align-items: flex-start;
+  }
+  .iaPrefs input {
+    flex: none;
+  }
+}
