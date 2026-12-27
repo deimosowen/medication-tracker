@@ -397,7 +397,7 @@ main > .panel + .panel,
 main > .panel + .footInfo,
 .toolbar + .panel + .panel,
 .panel + .report,
-.panel + .panel:not(.catalogGrid *, .homeGrid *) {
+.panel + .panel:not(.catalogGrid *) {
   margin-top: 20px;
 }
 .btn,
@@ -553,7 +553,6 @@ main > .panel + .footInfo,
   }
 }
 .dot,
-.dots i,
 .legend i {
   display: inline-block;
   flex: none;
@@ -579,7 +578,6 @@ i.dim {
 }
 .drugIcon,
 .packIcon,
-.nextIcon,
 .flaskIcon {
   display: inline-grid;
   flex: none;
@@ -594,8 +592,7 @@ i.dim {
   color: #7862c8;
   background: #efeaff;
 }
-.packIcon,
-.nextIcon {
+.packIcon {
   width: 36px;
   height: 36px;
   border-radius: 11px;

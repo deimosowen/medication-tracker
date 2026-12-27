@@ -153,6 +153,7 @@ export type ModalState =
   | { type: 'note'; note?: Note; date?: string }
   | { type: 'sync' }
   | { type: 'help' }
+  | { type: 'find' }
   | { type: 'confirm'; title: string; description: string; submit: string; action: () => Promise<void> }
 export type Status = {
   rev?: number
@@ -546,12 +547,14 @@ export function DrugSelect({
   all = false,
   aria = 'Препарат',
   only,
+  placeholder = 'Выберите препарат',
 }: {
   value: string
   onValue: (v: string) => void
   all?: boolean
   aria?: string
   only?: string[]
+  placeholder?: string
 }) {
   const { db } = useApp()
   const drugs = db.drugs
@@ -560,7 +563,7 @@ export function DrugSelect({
   return (
     <select value={value} required={!all} aria-label={aria} onChange={(e) => onValue(e.target.value)}>
       <option value="" disabled={!all}>
-        {all ? 'Все препараты' : 'Выберите препарат'}
+        {all ? 'Все препараты' : placeholder}
       </option>
       {drugs.map((d) => (
         <option key={d.id} value={d.id}>

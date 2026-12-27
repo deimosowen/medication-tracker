@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { Decimal } from 'decimal.js'
 import {
   ArrowLeftRight,
-  CalendarDays,
   CalendarPlus,
   Check,
   ChevronLeft,
@@ -14,18 +13,17 @@ import {
   History,
   Minus,
   NotebookPen,
+  Pencil,
   PackagePlus,
   Plus,
   RotateCcw,
   SkipForward,
   SlidersHorizontal,
-  TriangleAlert,
 } from 'lucide-react'
 import {
   type Entry,
   type Change,
   formTitle,
-  intakeLabel,
   newEntry,
   parseNumber,
   physicalUnit,
@@ -40,7 +38,6 @@ import {
   firstOfMonth,
   firstOfWeek,
   fullDate,
-  latestFirst,
   localDate,
   plusDays,
   shortDate,
@@ -59,14 +56,12 @@ import {
   Dot,
   DrugIcon,
   DrugSelect,
-  EditMore,
   Empty,
   Field,
   Form,
   Head,
   Hint,
   IconButton,
-  LinkButton,
   Modal,
   NoteField,
   Num,
@@ -83,11 +78,17 @@ import {
   useConfirm,
   type ModalState,
 } from './core'
-import { StockCards } from './inventory'
-import { LatestLabs } from './analysis'
 
 const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
-export function EntryLine({ e, showDate = false }: { e: Entry; showDate?: boolean }) {
+export function EntryLine({
+  e,
+  showDate = false,
+  agenda = false,
+}: {
+  e: Entry
+  showDate?: boolean
+  agenda?: boolean
+}) {
   const { byId, open, save, toast, at, db, stocks } = useApp()
   const d = byId.get(e.drugId)!
   const dose = doseLabel(
@@ -110,11 +111,19 @@ export function EntryLine({ e, showDate = false }: { e: Entry; showDate?: boolea
   return (
     <div className={cx('entryLine', e.state)}>
       <button type="button" className="entryMain" onClick={edit} title="Изменить запись">
-        <DrugIcon drug={d} />
+        {agenda && (
+          <span className="agendaTime">{e.time || <Clock3 size={16} aria-label="Без времени" />}</span>
+        )}
+        <DrugIcon drug={d} size={agenda ? 40 : 42} />
         <span className="entryInfo">
-          <b>{d.name}</b>
+          <b>
+            {d.name}
+            {agenda && e.time && <time className="agendaInlineTime">{e.time}</time>}
+          </b>
           <small>
-            {[showDate ? shortDate(e.date) : '', e.time, formTitle[d.form], dose].filter(Boolean).join(' · ')}
+            {[showDate ? shortDate(e.date) : '', agenda ? '' : e.time, agenda ? '' : formTitle[d.form], dose]
+              .filter(Boolean)
+              .join(' · ')}
           </small>
           {(e.site || e.note) && (
             <span className="entryNote">{[e.site, e.note].filter(Boolean).join(' · ')}</span>
@@ -131,7 +140,7 @@ export function EntryLine({ e, showDate = false }: { e: Entry; showDate?: boolea
                 onClick={() => open({ type: 'entry', action: 'done', entry: e })}
               >
                 <Check size={16} />
-                Выполнено
+                Отметить
               </Button>
             ) : e.amount == null ? (
               <Button className="compact" variant="light" onClick={edit}>
@@ -183,12 +192,14 @@ export function EntryLine({ e, showDate = false }: { e: Entry; showDate?: boolea
             ) : null}
           </>
         )}
-        <EditMore action={edit} title={`Изменить · ${d.name}`} />
+        <IconButton title={`Изменить · ${d.name}`} onClick={edit}>
+          <Pencil size={15} />
+        </IconButton>
       </div>
     </div>
   )
 }
-function DayEvents({ short = false, date }: { short?: boolean; date?: string }) {
+export function DayEvents({ short = false, date }: { short?: boolean; date?: string }) {
   const { db, day: chosen, open, nav } = useApp()
   const day = date ?? chosen
   const labs = db.labs.filter((l) => l.date === day)
@@ -245,177 +256,21 @@ function DayEvents({ short = false, date }: { short?: boolean; date?: string }) 
     </>
   )
 }
-function Schedule() {
-  const { at, db, day, setDay, open, nav } = useApp()
-  const entries = db.entries.filter((e) => e.date === day).sort(compareDates)
-  const first = firstOfWeek(day)
-  const days = Array.from({ length: 7 }, (_, i) => plusDays(first, i))
-  const next = db.entries
-    .filter((e) => e.state === 'planned' && e.date > day && e.date >= at)
-    .sort(compareDates)
-  const upcoming = next.filter((e) => e.date === next[0]?.date)
-  const missing = upcoming.filter((e) => e.amount == null)
-  const overdue = db.entries.filter((e) => e.state === 'planned' && e.date < at).sort(latestFirst)
-  const labDays = new Set([...db.visits, ...db.labs].map((l) => l.date))
-  const choose = (date: string) => {
-    setDay(date)
-    open({ type: 'entry', date, pickDay: true })
-  }
-  const title =
-    day === at
-      ? 'Сегодня'
-      : day === plusDays(at, 1)
-        ? 'Завтра'
-        : day === plusDays(at, -1)
-          ? 'Вчера'
-          : cap(localDate(day, { weekday: 'long' }))
-  return (
-    <section className="panel schedulePanel">
-      <div className="sectionTitle">
-        <h2>{cap(localDate(day, { month: 'long', year: 'numeric' }))}</h2>
-        <LinkButton onClick={() => nav('calendar/' + day)}>Календарь</LinkButton>
-      </div>
-      <div className="week">
-        <IconButton title="Предыдущая неделя" onClick={() => setDay(plusDays(day, -7))}>
-          <ChevronLeft size={18} />
-        </IconButton>
-        {days.map((d, i) => {
-          const list = db.entries.filter((e) => e.date === d)
-          return (
-            <button
-              type="button"
-              key={d}
-              aria-label={localDate(d)}
-              onClick={() => choose(d)}
-              title={'Добавить или изменить приём · ' + fullDate(d)}
-              aria-pressed={day === d}
-              className={cx('weekday', d === at && 'current')}
-            >
-              <span>{weekdays[i]}</span>
-              <b>{Number(d.slice(8))}</b>
-              <span className="dots">
-                {list.length > 0 && (
-                  <i
-                    className={
-                      list.every((x) => x.state === 'skipped')
-                        ? 'dim'
-                        : list.some((x) => x.state === 'planned')
-                          ? 'blue'
-                          : 'teal'
-                    }
-                  />
-                )}
-                {labDays.has(d) && <i className="purple" />}
-              </span>
-            </button>
-          )
-        })}
-        <IconButton title="Следующая неделя" onClick={() => setDay(plusDays(day, 7))}>
-          <ChevronRight size={18} />
-        </IconButton>
-      </div>
-      <div className="dayCaption">
-        <h3>
-          {title}, {localDate(day, { day: 'numeric', month: 'long' })}
-        </h3>
-        <div className="actions">
-          {day !== at && <CurrentDayButton />}
-          {!!entries.length && (
-            <button type="button" className="link subtle" onClick={() => choose(day)}>
-              <Plus size={16} />
-              Приём
-            </button>
-          )}
-        </div>
-      </div>
-      <div className="events">
-        {entries.map((e) => (
-          <EntryLine key={e.id} e={e} />
-        ))}
-        {!entries.length && (
-          <button type="button" className="blankDay" onClick={() => choose(day)}>
-            <Plus size={17} />
-            Отметить или запланировать приём
-          </button>
-        )}
-        <DayEvents short />
-      </div>
-      <QuickPicks date={day} />
-      {overdue.length > 0 && (
-        <button
-          type="button"
-          className="detailLink attention"
-          onClick={() => nav('calendar/' + overdue[0].date)}
-        >
-          <TriangleAlert size={16} />
-          <span>Без отметки в прошлом · {overdue.length}</span>
-          <ChevronRight size={17} />
-        </button>
-      )}
-      {upcoming.length > 0 ? (
-        <button type="button" className="nextEvent" onClick={() => choose(upcoming[0].date)}>
-          <span className="nextIcon">
-            <CalendarDays size={18} />
-          </span>
-          <span>
-            <b>Далее · {shortDate(upcoming[0].date)}</b>
-            <small>
-              {upcoming.length} {intakeLabel(upcoming.length)}
-              {missing.length === upcoming.length
-                ? ' без количества'
-                : missing.length
-                  ? ` · без количества — ${missing.length}`
-                  : ' по плану'}
-            </small>
-          </span>
-          <ChevronRight size={17} />
-        </button>
-      ) : (
-        <button
-          className="detailLink"
-          type="button"
-          onClick={() => open({ type: 'entry', date: day < at ? at : day, repeat: true })}
-        >
-          <CalendarPlus size={16} />
-          <span>Создать расписание</span>
-          <ChevronRight size={16} />
-        </button>
-      )}
-    </section>
-  )
-}
-
-export function Home() {
-  const { at, open, day, db } = useApp()
-  return (
-    <>
-      <Head
-        title="Обзор"
-        sub={cap(localDate(at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}
-      >
-        <Button onClick={() => open({ type: db.drugs.length ? 'stock' : 'drug' })}>
-          <PackagePlus size={18} />
-          Пополнить запас
-        </Button>
-        <Add onClick={() => open(db.drugs.length ? { type: 'entry', date: day } : { type: 'drug' })}>
-          Добавить приём
-        </Add>
-      </Head>
-      <div className="homeGrid plannerOverview">
-        <Schedule />
-        <StockCards />
-      </div>
-      <div className="overviewResults">
-        <LatestLabs />
-      </div>
-    </>
-  )
-}
-
 export function Calendar() {
-  const { day, at, setDay, db, open, byId, nav } = useApp()
+  const { day, at, setDay, db, open, byId, nav, stocks } = useApp()
   const [filter, setFilter] = useState(''),
-    [mode, setMode] = useState<'grid' | 'list'>('grid')
+    [mode, setMode] = useState<'grid' | 'list' | 'week'>(() => {
+      try {
+        const view = localStorage.getItem('calendar-view-v1')
+        return view === 'week' || view === 'list' ? view : 'grid'
+      } catch {
+        return 'grid'
+      }
+    })
+  const week = mode === 'week'
+  const monday = firstOfWeek(day)
+  const sunday = plusDays(monday, 6)
+  const inWeek = Array.from({ length: 7 }, (_, i) => plusDays(monday, i))
   const [state, setState] = useState('')
   const [filtersVisible, showFilters] = useState(false)
   const month = firstOfMonth(day)
@@ -434,9 +289,14 @@ export function Calendar() {
     if (!events.has(e.date)) events.set(e.date, [])
     events.get(e.date)!.push(e)
   }
-  const goMonth = (step: number) => {
+  const go = (step: number) => {
+    if (week) {
+      const target = plusDays(day, step * 7)
+      if (validDay(target)) setDay(target)
+      return
+    }
     const s = firstOfMonth(day, step)
-    setDay(s.slice(0, 7) === at.slice(0, 7) ? at : s)
+    if (validDay(s)) setDay(s.slice(0, 7) === at.slice(0, 7) ? at : s)
   }
   const chooseDay = (value: string) => {
     setDay(value)
@@ -448,7 +308,16 @@ export function Calendar() {
   )
   return (
     <>
-      <Head title="Календарь" sub="Нажмите на дату, чтобы добавить приём">
+      <Head
+        title="Календарь"
+        sub={
+          week
+            ? (monday.slice(0, 4) === sunday.slice(0, 4) ? shortDate(monday) : localDate(monday)) +
+              ' – ' +
+              localDate(sunday)
+            : 'Нажмите на дату, чтобы добавить приём'
+        }
+      >
         <Button
           onClick={() => open({ type: 'entry', date: day < at ? at : day, drugId: filter, repeat: true })}
         >
@@ -460,21 +329,36 @@ export function Calendar() {
       <section className="panel calendarPanel">
         <div className="calTools">
           <div className="actions">
-            <IconButton title="Предыдущий месяц" onClick={() => goMonth(-1)}>
+            <IconButton title={week ? 'Предыдущая неделя' : 'Предыдущий месяц'} onClick={() => go(-1)}>
               <ChevronLeft size={18} />
             </IconButton>
-            <label className="monthPick">
-              {cap(localDate(month, { month: 'long', year: 'numeric' }))}
-              <input
-                type="month"
-                aria-label="Выбрать месяц"
-                value={month.slice(0, 7)}
-                onChange={(e) => {
-                  if (validDay(e.target.value + '-01')) setDay(e.target.value + '-01')
-                }}
-              />
-            </label>
-            <IconButton title="Следующий месяц" onClick={() => goMonth(1)}>
+            {week ? (
+              <label className="monthPick weekRange">
+                {monday.slice(0, 7) === sunday.slice(0, 7) ? Number(monday.slice(8)) : shortDate(monday)} –{' '}
+                {shortDate(sunday)}
+                <input
+                  type="date"
+                  aria-label="Неделя с выбранной датой"
+                  value={day}
+                  onChange={(e) => {
+                    if (validDay(e.target.value)) setDay(e.target.value)
+                  }}
+                />
+              </label>
+            ) : (
+              <label className="monthPick">
+                {cap(localDate(month, { month: 'long', year: 'numeric' }))}
+                <input
+                  type="month"
+                  aria-label="Выбрать месяц"
+                  value={month.slice(0, 7)}
+                  onChange={(e) => {
+                    if (validDay(e.target.value + '-01')) setDay(e.target.value + '-01')
+                  }}
+                />
+              </label>
+            )}
+            <IconButton title={week ? 'Следующая неделя' : 'Следующий месяц'} onClick={() => go(1)}>
               <ChevronRight size={18} />
             </IconButton>
             <CurrentDayButton />
@@ -501,15 +385,102 @@ export function Calendar() {
             <Segmented
               label="Вид календаря"
               value={mode}
-              onValue={setMode}
+              onValue={(value) => {
+                setMode(value)
+                try {
+                  localStorage.setItem('calendar-view-v1', value)
+                } catch {
+                  /* Private browsing can block storage. */
+                }
+              }}
               items={[
                 ['grid', 'Месяц'],
+                ['week', 'Неделя'],
                 ['list', 'Список'],
               ]}
             />
           </div>
         </div>
-        {mode === 'grid' ? (
+        {week ? (
+          <div className="weekSchedule">
+            {inWeek.map((d) => {
+              const rows = events.get(d) ?? []
+              const extra = visits.has(d) || notes.has(d)
+              return (
+                <button
+                  key={d}
+                  className="weekRow"
+                  type="button"
+                  disabled={!validDay(d)}
+                  aria-label={localDate(d)}
+                  aria-current={d === at ? 'date' : undefined}
+                  aria-pressed={d === day}
+                  aria-description={rows
+                    .map((e) => [e.time, byId.get(e.drugId)?.name, titles[e.state]].filter(Boolean).join(' '))
+                    .join(', ')}
+                  onClick={() => chooseDay(d)}
+                >
+                  <span className="weekStamp">
+                    <b>{shortDate(d)}</b>
+                    <small>{d === at ? 'Сегодня' : cap(localDate(d, { weekday: 'long' }))}</small>
+                  </span>
+                  <span className="weekEvents">
+                    {rows.map((e) => {
+                      const drug = byId.get(e.drugId)!
+                      return (
+                        <span
+                          key={e.id}
+                          className={cx('weekEvent', e.state)}
+                          style={styleFor(drug)}
+                          title={titles[e.state]}
+                        >
+                          <Dot drug={drug} />
+                          {e.time && <time>{e.time}</time>}
+                          <b>{drug.name}</b>
+                          <span>
+                            {doseLabel(
+                              stocks.find((s) => s.drug.id === e.drugId)!,
+                              e,
+                            )}
+                          </span>
+                          {e.state === 'done' ? (
+                            <CircleCheck size={15} />
+                          ) : e.state === 'planned' ? (
+                            <Clock3 size={14} />
+                          ) : e.state === 'skipped' ? (
+                            <SkipForward size={14} />
+                          ) : (
+                            <History size={14} />
+                          )}
+                        </span>
+                      )
+                    })}
+                    {extra && (
+                      <span className="weekExtras">
+                        {visits.has(d) && (
+                          <span>
+                            <FlaskConical size={14} />
+                            Анализы
+                          </span>
+                        )}
+                        {notes.has(d) && (
+                          <span>
+                            <NotebookPen size={14} />
+                            Дневник
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    {!rows.length && !extra && (
+                      <small>{filter || state ? 'Нет совпадений' : 'Нет записей'}</small>
+                    )}
+                  </span>
+                  <Plus size={18} />
+                </button>
+              )
+            })}
+          </div>
+        ) : mode === 'grid' ? (
           <>
             <div className="monthGrid">
               {weekdays.map((d) => (
@@ -642,33 +613,63 @@ export function Calendar() {
 
 type EntryAction = Extract<ModalState, { type: 'entry' }>
 
-function DaySheet({ date, filter }: { date: string; filter?: string }) {
-  const { db, at, open, byId } = useApp()
+function DaySheet({ date, filter, picking }: { date: string; filter?: string; picking?: boolean }) {
+  const { db, at, open, byId, stocks } = useApp()
   const entries = db.entries.filter((e) => e.date === date).sort(compareDates)
   const canAdd = db.drugs.some((d) => !d.archived)
+  const choices = stocks
+    .filter(
+      (s) =>
+        !s.drug.archived &&
+        s.drug.id !== filter &&
+        !entries.some((e) => e.drugId === s.drug.id) &&
+        !recentAmounts(db.entries, s.drug.id, date, at).length,
+    )
+    .slice(0, 4)
   const add = (id: string) => open({ type: 'entry', date, drugId: id })
   const weekday = cap(localDate(date, { weekday: 'long' }))
+  const existing = entries.length > 0 && (
+    <details className="sheetExisting" open={picking}>
+      <summary>
+        Записи за день <span>· {entries.length}</span>
+        <ChevronDown size={17} />
+      </summary>
+      {entries.map((e) => (
+        <EntryLine key={e.id} e={e} />
+      ))}
+    </details>
+  )
   return (
     <Modal title={localDate(date)} sub={date === at ? 'Сегодня · ' + weekday : weekday}>
-      <div className="modalContent daySheet">
-        {entries.length > 0 && (
-          <div className="sheetExisting">
-            {entries.map((e) => (
-              <EntryLine key={e.id} e={e} />
-            ))}
-          </div>
-        )}
+      <div className="modalContent daySheet" key={date + String(!!picking)}>
+        {picking && existing}
         {filter && byId.has(filter) && !byId.get(filter)!.archived && (
           <Button variant="light" onClick={() => add(filter)}>
             <Plus size={16} />
             Добавить · {byId.get(filter)!.name}
           </Button>
         )}
-        <QuickPicks date={date} />
+        <QuickPicks date={date} all />
         <div className="chooseDrug">
           <h3>{entries.length ? 'Ещё один приём' : 'Новый приём'}</h3>
           {canAdd ? (
-            <DrugSelect value="" onValue={add} />
+            <>
+              {!!choices.length && (
+                <div className="chooseGrid">
+                  {choices.map(({ drug: d, physical, balances }) => (
+                    <button type="button" className="pickDrug" key={d.id} onClick={() => add(d.id)}>
+                      <DrugIcon drug={d} size={34} />
+                      <span>
+                        <b>{d.name}</b>
+                        <small>{balances.length ? physical || 'Нет в наличии' : formTitle[d.form]}</small>
+                      </span>
+                      <Plus size={16} />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <DrugSelect value="" onValue={add} placeholder="Выбрать из справочника" />
+            </>
           ) : (
             <Button onClick={() => open({ type: 'drug' })}>
               <Plus size={15} />
@@ -676,8 +677,27 @@ function DaySheet({ date, filter }: { date: string; filter?: string }) {
             </Button>
           )}
         </div>
+        {!picking && existing}
         <div className="sheetLinks">
           <DayEvents date={date} />
+          <div className="inlineLinks pickerExtras">
+            {canAdd && (
+              <button
+                type="button"
+                className="link"
+                onClick={() => open({ type: 'entry', date, repeat: true })}
+              >
+                <CalendarPlus size={16} />
+                Расписание
+              </button>
+            )}
+            {canAdd && (
+              <button type="button" className="link" onClick={() => open({ type: 'stock' })}>
+                <PackagePlus size={16} />
+                Пополнить запас
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </Modal>
@@ -689,7 +709,7 @@ export function EntryModal({ data }: { data: EntryAction }) {
   const date = data.date ?? at
   if (data.copyIds?.length) return <CopyReview date={date} ids={data.copyIds} />
   if (data.pickDay || (!data.entry && !data.drugId && !data.repeat))
-    return <DaySheet date={date} filter={data.drugId} />
+    return <DaySheet date={date} filter={data.drugId} picking={data.pickDay} />
   return <EntryForm key={data.entry?.id ?? data.drugId ?? 'repeat'} data={data} />
 }
 
@@ -816,6 +836,17 @@ function EntryForm({ data }: { data: EntryAction }) {
     if (d > at && state === 'done') changeState('planned')
     if (validDay(d) && d > until) setUntil(plusDays(d, 27))
   }
+  const changeTime = (value: string) => {
+    if (!keepBase()) return
+    setTime(value)
+    setAllowDup(false)
+  }
+  const otherTimes =
+    !row && !repeats && !duplicates.length && drugId
+      ? db.entries
+          .filter((e) => e.drugId === drugId && e.date === date && e.state !== 'skipped')
+          .sort(compareDates)
+      : []
   const usage =
     canDebit && debit && amountN
       ? consume(
@@ -962,6 +993,41 @@ function EntryForm({ data }: { data: EntryAction }) {
             Добавить препарат
           </Button>
         )}
+        {otherTimes.length > 0 && (
+          <small className="sameDay">
+            В этот день уже есть {otherTimes.length === 1 ? 'запись' : 'записи'} ·{' '}
+            {otherTimes
+              .map((e) => (e.time || 'без времени') + ' (' + titles[e.state].toLowerCase() + ')')
+              .join(', ')}
+          </small>
+        )}
+        <div className="entryClock">
+          <label>
+            <Clock3 size={16} />
+            Время
+            <input type="time" aria-label="Время" value={time} onChange={(e) => changeTime(e.target.value)} />
+          </label>
+          {date === at && (
+            <button
+              type="button"
+              className="timePick"
+              onClick={() => changeTime(new Date().toTimeString().slice(0, 5))}
+            >
+              Сейчас
+            </button>
+          )}
+          {recent[0]?.time && !row && recent[0].time !== time && (
+            <button
+              type="button"
+              className="timePick"
+              title={'Время из записи за ' + fullDate(recent[0].date)}
+              onClick={() => changeTime(recent[0].time)}
+            >
+              <History size={14} />
+              {recent[0].time}
+            </button>
+          )}
+        </div>
         <div className="doseWorkspace">
           {recent.length > 0 && (
             <div className="amountHistory">
@@ -1202,26 +1268,13 @@ function EntryForm({ data }: { data: EntryAction }) {
             aria-expanded={details}
             onClick={() => setDetails(!details)}
           >
-            <Clock3 size={16} />
-            {time || 'Время'}
-            {drug?.form === 'injection' ? ', место инъекции' : ''} и заметка <ChevronDown size={16} />
+            <NotebookPen size={16} />
+            {drug?.form === 'injection' ? 'Место инъекции и заметка' : 'Заметка'} <ChevronDown size={16} />
           </button>
           {details && (
             <div className="formGrid">
-              <Field label="Время" wide={drug?.form !== 'injection'}>
-                <input
-                  type="time"
-                  value={time}
-                  onChange={(e) => {
-                    if (keepBase()) {
-                      setTime(e.target.value)
-                      setAllowDup(false)
-                    }
-                  }}
-                />
-              </Field>
               {drug?.form === 'injection' && (
-                <Field label="Место инъекции">
+                <Field label="Место инъекции" wide>
                   <input
                     value={site}
                     onChange={(e) => setSite(e.target.value)}

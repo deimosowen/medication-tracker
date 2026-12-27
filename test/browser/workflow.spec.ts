@@ -81,7 +81,7 @@ test('План → выполнение → пропуск → отмена, к�
 }) => {
   await home(page)
   await expect(page.locator('.heroCount')).toContainText('23,5 мл')
-  await page.getByRole('button', { name: 'Выполнено', exact: true }).click()
+  await page.getByRole('button', { name: 'Отметить', exact: true }).click()
   await expect(page.getByLabel('Списать из запаса')).toBeChecked()
   await expect(page.getByText('Будет списано', { exact: false })).toContainText('0,5 мл')
   await save(page, 'Сохранить и списать')
@@ -256,7 +256,7 @@ test('Ввод части таблетки и объёма со сверкой �
   await expect(dlg.getByRole('textbox', { name: 'Количество' })).toHaveValue('2')
   await save(page, 'Сохранить и списать')
   expect(ledger(await read(request), 'b').total).toBe(38)
-  await page.locator('.entryLine.planned').getByRole('button', { name: 'Выполнено' }).click()
+  await page.locator('.entryLine.planned').getByRole('button', { name: 'Отметить' }).click()
   await expect(dlg.getByRole('textbox', { name: 'Объём' })).toHaveValue('0,5')
   await dlg.getByRole('textbox', { name: 'Объём' }).fill('1,25')
   await expect(dlg.getByRole('textbox', { name: 'Количество' })).toHaveValue('125')
@@ -289,7 +289,7 @@ test('Скачивание и восстановление копии через
 })
 test('Просроченная версия и нехватка запаса оставляют форму открытой', async ({ page, request }) => {
   await home(page)
-  await page.getByRole('button', { name: 'Выполнено' }).click()
+  await page.getByRole('button', { name: 'Отметить' }).click()
   const dlg = page.getByRole('dialog')
   await dlg.getByRole('textbox', { name: 'Количество' }).fill('9999')
   await dlg.getByRole('button', { name: 'Сохранить и списать' }).click()
@@ -312,7 +312,7 @@ test('Другая вкладка видит новый остаток, пока
   }
   await refresh()
   await expect(page.locator('.heroCount')).toContainText('33,5 мл')
-  await page.getByRole('button', { name: 'Выполнено' }).click()
+  await page.getByRole('button', { name: 'Отметить' }).click()
   const dlg = page.getByRole('dialog')
   await dlg.getByRole('textbox', { name: 'Количество' }).fill('12,5')
   await reset(request)
@@ -327,7 +327,7 @@ test('Приближённый пересчёт объёма не меняет �
   d.packs[0].strength = 3
   await reset(request, d)
   await home(page)
-  await page.getByRole('button', { name: 'Выполнено' }).click()
+  await page.getByRole('button', { name: 'Отметить' }).click()
   const dlg = page.getByRole('dialog')
   const volume = dlg.getByRole('textbox', { name: 'Объём' })
   await expect(volume).toHaveValue('16,666667')
@@ -521,11 +521,179 @@ test('Если задан один вариант упаковки без пос
   d.lots = []
   await reset(request, d)
   await home(page)
-  await page.getByRole('button', { name: 'Выполнено', exact: true }).click()
+  await page.getByRole('button', { name: 'Отметить', exact: true }).click()
   const dlg = page.getByRole('dialog')
   await expect(dlg).toContainText('По упаковке из справочника')
   await expect(dlg.getByRole('textbox', { name: 'Объём' })).toHaveValue('0,5')
   await expect(dlg.getByLabel('Списать из запаса')).toHaveCount(0)
   await save(page)
   expect((await read(request)).entries[0]).toMatchObject({ debit: false, amount: 50 })
+})
+test('Поиск с клавиатуры открывает дату, препарат по синониму и результат без изменений журнала', async ({
+  page,
+  request,
+}) => {
+  const data = seed()
+  data.drugs[0].aliases = ['Другое название']
+  await reset(request, data)
+  const before = await read(request)
+  await home(page)
+  const find = page.getByRole('combobox', { name: 'Препарат, показатель или дата' })
+  await page.keyboard.press('Control+k')
+  await expect(find).toBeFocused()
+  await find.fill('дРУГОЕ')
+  await expect(page.getByRole('option')).toHaveCount(1)
+  await find.press('Enter')
+  const dlg = page.getByRole('dialog')
+  await expect(dlg.getByLabel('Препарат', { exact: true })).toHaveValue('a')
+  await expect(dlg.getByRole('textbox', { name: 'Количество' })).toHaveValue('')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Control+k')
+  await find.fill('31.02.2025')
+  await expect(dlg).toContainText('Совпадений нет')
+  await find.fill('4.3.2025')
+  await find.press('Enter')
+  await expect(page).toHaveURL(/calendar\/2025-03-04$/)
+  await expect(page.locator('.monthGrid [aria-pressed=true]')).toHaveAttribute(
+    'aria-label',
+    localDate('2025-03-04'),
+  )
+  await page.keyboard.press('Control+k')
+  await find.fill('тестовый пок')
+  await find.press('Enter')
+  await expect(page.locator('h1')).toContainText('Тестовый показатель')
+  expect(await read(request)).toEqual(before)
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('дРУГОЕ')
+})
+
+test('Поиск на телефоне сохраняет выбранную дату и не подставляет чужое количество', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 360, height: 720 })
+  const next = plusDays(at, 3)
+  await page.goto('/#/calendar/' + next)
+  await page.getByRole('button', { name: 'Поиск по журналу' }).click()
+  const find = page.getByRole('combobox', { name: 'Препарат, показатель или дата' })
+  await find.fill('Альфа')
+  await page.getByRole('option', { name: /Альфа/ }).click()
+  const dlg = page.getByRole('dialog')
+  await expect(dlg.getByLabel('Дата', { exact: true })).toHaveValue(next)
+  await expect(dlg.getByRole('textbox', { name: 'Объём' })).toHaveValue('')
+  await expect(dlg.getByRole('button', { name: 'Сейчас' })).toHaveCount(0)
+  await dlg.getByLabel('Время', { exact: true }).fill('09:47')
+  await dlg.getByRole('textbox', { name: 'Объём' }).fill('0,35')
+  await save(page)
+  expect((await read(request)).entries.at(-1)).toMatchObject({
+    date: next,
+    time: '09:47',
+    state: 'planned',
+    debit: false,
+    amount: 35,
+  })
+})
+
+test('Быстрое добавление сворачивает записи, выбор даты показывает их открытыми', async ({
+  page,
+  request,
+}) => {
+  const before = await read(request)
+  await page.setViewportSize({ width: 390, height: 750 })
+  await home(page)
+  await page.locator('.quickCreate').click()
+  const dlg = page.getByRole('dialog')
+  await expect(dlg.locator('.entryLine')).toBeHidden()
+  await dlg.locator('summary').click()
+  await expect(dlg.locator('.entryLine')).toBeVisible()
+  await dlg.getByRole('button', { name: /Бета/ }).click()
+  await expect(dlg.getByLabel('Препарат', { exact: true })).toHaveValue('b')
+  await page.keyboard.press('Escape')
+  await page.locator('.weekItem[aria-pressed=true]').click()
+  await expect(dlg.locator('.entryLine')).toBeVisible()
+  await dlg.getByRole('button', { name: 'Отметить', exact: true }).click()
+  await expect(dlg.getByLabel('Время', { exact: true })).toHaveValue('')
+  await dlg.getByRole('button', { name: 'Сейчас', exact: true }).click()
+  await expect(dlg.getByLabel('Время', { exact: true })).toHaveValue(/^\d{2}:\d{2}$/)
+  await page.keyboard.press('Escape')
+  expect(await read(request)).toEqual(before)
+})
+
+test('Повтор времени требует выбора и сохраняет только выбранное время и количество', async ({
+  page,
+  request,
+}) => {
+  await reset(request, historySeed())
+  await home(page)
+  await page.locator('.quickDrug').filter({ hasText: 'Альфа' }).click()
+  const dlg = page.getByRole('dialog')
+  await expect(dlg.getByLabel('Время', { exact: true })).toHaveValue('')
+  await dlg.getByRole('button', { name: '12:00', exact: true }).click()
+  await expect(dlg.getByLabel('Время', { exact: true })).toHaveValue('12:00')
+  await save(page)
+  expect((await read(request)).entries.at(-1)).toMatchObject({
+    date: at,
+    time: '12:00',
+    state: 'planned',
+    amount: 50,
+    note: '',
+    site: '',
+    debit: false,
+  })
+})
+
+test('Вид обзора сохраняется без названий препаратов, анализов и записей в хранилище браузера', async ({
+  page,
+  request,
+}) => {
+  const d = seed()
+  for (let n = 3; n <= 6; n++) d.entries.push({ ...newEntry('a', plusDays(at, n)), amount: 50 })
+  await reset(request, d)
+  const before = await read(request)
+  await home(page)
+  await expect(page.locator('.upcomingRow')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Настроить обзор' }).click()
+  const dlg = page.getByRole('dialog')
+  await dlg.getByRole('button', { name: 'Анализы', exact: true }).click()
+  await dlg.getByRole('button', { name: 'Четыре дня' }).click()
+  await dlg.getByRole('checkbox').uncheck()
+  await dlg.getByRole('button', { name: 'Применить' }).click()
+  await page.reload()
+  await expect(page.locator('.upcomingRow')).toHaveCount(4)
+  await expect(page.locator('.overviewRail > section:first-child')).toHaveClass(/labBox/)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('overview-layout-v1')!))).toEqual({
+    labsFirst: true,
+    diary: false,
+    moreDays: true,
+  })
+  expect(await read(request)).toEqual(before)
+  await page.locator('.reading').first().click()
+  await expect(page.locator('h1')).toContainText('Тестовый показатель')
+})
+
+test('Неделя с переходом через Новый год, навигация, фильтр, добавление из пустого дня', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 })
+  await page.goto('/#/calendar/2025-12-31')
+  await page.getByRole('button', { name: 'Неделя', exact: true }).click()
+  await expect(page.locator('.weekRow')).toHaveCount(7)
+  const date = '2026-01-02'
+  await expect(page.getByRole('button', { name: localDate(date), exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Следующая неделя' }).click()
+  await expect(page).toHaveURL(/calendar\/2026-01-07$/)
+  await page.reload()
+  await expect(page.locator('.weekRow')).toHaveCount(7)
+  await page.getByRole('button', { name: 'Предыдущая неделя' }).click()
+  await page.getByRole('button', { name: 'Фильтры' }).click()
+  await page.getByLabel('Препарат', { exact: true }).selectOption('b')
+  await page.getByRole('button', { name: /Фильтры/ }).click()
+  await page.getByRole('button', { name: localDate(date), exact: true }).click()
+  const dlg = page.getByRole('dialog')
+  await dlg.getByRole('button', { name: 'Добавить · Бета' }).click()
+  await dlg.getByRole('textbox', { name: 'Количество' }).fill('1')
+  await save(page)
+  await expect(page.locator('.weekRow[aria-pressed=true]')).toContainText('Бета')
+  expect((await read(request)).entries.at(-1)).toMatchObject({ drugId: 'b', date, amount: 1, debit: false })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })

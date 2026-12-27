@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import {
   ArrowDown,
   ArrowLeft,
@@ -81,63 +81,70 @@ function Value({ lab: l }: { lab: Lab }) {
   )
 }
 export function LatestLabs() {
-  const { db, nav, open, sync } = useApp()
-  const date = db.labs
-    .map((l) => l.date)
-    .sort()
-    .at(-1)
+  const { db, nav, open, groups, sync } = useApp()
+  const date = groups.reduce((d, g) => (d > g.last.date ? d : g.last.date), '')
   const rows = db.labs.filter((l) => l.date === date)
-  const groups = useMemo(() => groupLabs(db.labs), [db.labs])
-  const latest = groups.filter((i) => i.last.date === date).slice(0, 4)
+  const abnormal = rows.filter(outside).length
+  const latest = groups
+    .filter((i) => i.last.date === date)
+    .sort((a, b) => Number(outside(b.last)) - Number(outside(a.last)))
+    .slice(0, 4)
   return (
-    <section className="panel latestPanel">
-      <div className="sectionTitle">
+    <section className="overviewBox labBox">
+      <div className="boxHead">
         <h2>Анализы</h2>
-        <LinkButton onClick={() => nav('labs')}>Все анализы</LinkButton>
+        {!!date && <LinkButton onClick={() => nav('labs')}>Все анализы</LinkButton>}
       </div>
       {date ? (
         <>
-          <button className="labSummary" onClick={() => nav('labs/day-' + date)} type="button">
-            <span className="flaskIcon">
-              <FlaskConical size={20} />
-            </span>
+          <button className="visitLink" type="button" onClick={() => nav('labs/day-' + date)}>
+            <FlaskConical size={18} />
             <span>
               <b>{localDate(date)}</b>
               <small>
-                {rows.length} {plural(rows.length, ['показатель', 'показателя', 'показателей'])} ·{' '}
-                {rows.filter(outside).length} вне референса
+                {rows.length} {plural(rows.length, ['результат', 'результата', 'результатов'])}
+                {abnormal > 0 && <em> · {abnormal} вне референса</em>}
               </small>
             </span>
             <ChevronRight size={17} />
           </button>
-          <div className="labHighlights">
-            {latest.map((i) => (
-              <button type="button" className="labHighlight" key={i.key} onClick={() => nav(labRoute(i.key))}>
-                <span className="labName">{i.last.name}</span>
-                <Spark rows={i.same} color={outside(i.last) ? '#dc724d' : '#3e77eb'} />
+          {latest.map((i) => {
+            const warn = outside(i.last),
+              delta = i.delta
+            return (
+              <button type="button" className="reading" key={i.key} onClick={() => nav(labRoute(i.key))}>
+                <span className="readingName">
+                  <b>{i.last.name}</b>
+                  {warn ? (
+                    <small className="rangeAlert">{labFlagTitle[flagOf(i.last)]}</small>
+                  ) : (
+                    delta != null &&
+                    i.prev && (
+                      <small title={'Предыдущий результат от ' + fullDate(i.prev.date)}>
+                        {delta === 0
+                          ? 'Без изменений'
+                          : (delta > 0 ? '+' : '') + fmt(delta) + ' с ' + shortDate(i.prev.date)}
+                      </small>
+                    )
+                  )}
+                </span>
+                <Spark rows={i.same} color={warn ? '#d97a43' : '#5669dc'} />
                 <Value lab={i.last} />
               </button>
-            ))}
-          </div>
-          <button className="bottomLink" type="button" onClick={() => nav('labs/day-' + date)}>
-            Все результаты за {shortDate(date)} <ArrowUpRight size={15} />
-          </button>
+            )
+          })}
         </>
       ) : (
-        <Empty
-          title="Загрузите анализы"
-          sub={
-            remote
-              ? 'Обновите данные из кабинета ИНВИТРО или добавьте результат вручную.'
-              : 'Войдите в ИНВИТРО или добавьте результат вручную.'
-          }
-          icon={<FlaskConical />}
-        >
-          <Button variant="primary" onClick={() => void sync()}>
-            Загрузить из ИНВИТРО
-          </Button>
-          <Button onClick={() => open({ type: 'lab' })}>Вручную</Button>
-        </Empty>
+        <div className="miniEmpty">
+          <FlaskConical size={24} />
+          <p>Добавьте результаты из ИНВИТРО или введите их вручную, чтобы следить за динамикой.</p>
+          <div className="actions">
+            <Button onClick={() => void sync()}>Загрузить из ИНВИТРО</Button>
+            <button type="button" className="link" onClick={() => open({ type: 'lab' })}>
+              Вручную
+            </button>
+          </div>
+        </div>
       )}
     </section>
   )

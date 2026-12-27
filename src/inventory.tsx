@@ -68,7 +68,6 @@ import {
   Remove,
   Segmented,
   colors,
-  cx,
   fmt,
   inputNum,
   message,
@@ -120,79 +119,104 @@ function StockCard({ s }: { s: StockInfo }) {
   const source = s.pending[0]?.amount ? s.pending[0] : latest
   const projection = useMemo(() => (quota ? scenario(s.balances, quota, at) : null), [s, quota, at])
   const pct = s.start ? Math.min(1, s.total / s.start) : 0
+  const packs = lotSummary(s)
   return (
-    <article className={cx('stockHero', 'tone' + drug.color)} style={styleFor(drug)}>
-      <Bottle drug={drug} pack={p} level={pct} ampoule={ampoule} />
-      <div className="heroBody">
-        <button className="heroName" type="button" onClick={() => nav('stock/' + drug.id)}>
-          <b>{drug.name}</b>
-          <ArrowUpRight size={17} />
-        </button>
-        <div className="heroCount">
-          {s.physical || '0'}
-          <span>
-            {fmt(s.total)} {drug.unit}
-          </span>
-        </div>
-        <div className="heroSubtitle">{lotSummary(s) || 'Пополните запас'}</div>
-      </div>
+    <article className="supply" style={styleFor(drug)}>
       <button
-        className="heroEstimate"
         type="button"
-        onClick={() => open({ type: 'calc', drugId: drug.id })}
-        title={source ? 'Расчёт по записи от ' + fullDate(source.date) : 'Калькулятор запаса'}
+        className="supplyDetails"
+        title={packs || 'Открыть запас'}
+        onClick={() => nav('stock/' + drug.id)}
       >
-        <Calculator size={17} />
-        {projection && quota ? (
-          <span>
-            <b>
-              {projection.limited ? '≥ ' : ''}
-              {fmt(projection.count)} {intakeLabel(projection.count)}
-            </b>{' '}
-            по {fmt(quota)} {drug.unit}
+        <span className="supplyArt">
+          <Bottle drug={drug} pack={p} level={pct} ampoule={ampoule} mini />
+        </span>
+        <span className="supplyInfo">
+          <span className="supplyHead">
+            <b>{drug.name}</b>
+            <span className="heroCount">{s.physical || '0'}</span>
           </span>
-        ) : (
-          <b>Рассчитать запас</b>
-        )}
-        <ChevronRight size={15} />
+          <span className="supplyMeter" aria-hidden="true">
+            <i style={{ width: pct * 100 + '%' }} />
+          </span>
+          {drug.form === 'injection' && packs && <small className="supplyPacks">{packs}</small>}
+        </span>
       </button>
+      <div className="supplyFoot">
+        <span className="supplyDetail">
+          {s.forecast.shortage ? (
+            <em>Не хватит на {shortDate(s.forecast.shortage)}</em>
+          ) : !s.total ? (
+            <em>Нет в наличии</em>
+          ) : s.forecast.last && !s.forecast.missing ? (
+            <span>По плану до {shortDate(s.forecast.last)}</span>
+          ) : (
+            <span>
+              {fmt(s.total)} {drug.unit}
+            </span>
+          )}
+        </span>
+        <button
+          className="heroEstimate"
+          type="button"
+          onClick={() => open({ type: 'calc', drugId: drug.id })}
+          title={source ? 'Расчёт по записи от ' + fullDate(source.date) : 'Калькулятор запаса'}
+        >
+          <Calculator size={14} />
+          {projection && quota ? (
+            <span>
+              {projection.limited ? '≥ ' : ''}
+              {fmt(projection.count)} {intakeLabel(projection.count)} по {fmt(quota)} {drug.unit}
+            </span>
+          ) : (
+            'Рассчитать запас'
+          )}
+        </button>
+      </div>
     </article>
   )
 }
 export function StockCards() {
   const { stocks, nav, open, db } = useApp()
-  const cards = stocks.filter((s) => s.balances.length && !s.drug.archived).slice(0, 2)
-  if (!cards.length)
-    return (
-      <section className="panel">
-        <Empty
-          title="Укажите начальный запас"
-          sub="Добавьте препарат, выберите размер упаковки и количество."
-          icon={<PackageOpen />}
-        >
-          <Add onClick={() => open(db.drugs.length ? { type: 'stock' } : { type: 'drug' })}>
-            {db.drugs.length ? 'Пополнить запас' : 'Создать препарат'}
-          </Add>
-        </Empty>
-      </section>
+  const tracked = stocks
+    .filter((s) => s.balances.length && !s.drug.archived)
+    .sort(
+      (a, b) =>
+        (a.forecast.shortage || '9999').localeCompare(b.forecast.shortage || '9999') ||
+        Number(!b.total && !!b.pending.length) - Number(!a.total && !!a.pending.length) ||
+        Number(!!b.total) - Number(!!a.total),
     )
+  const active = db.drugs.some((d) => !d.archived)
   return (
-    <section className="homeStock">
-      <div className="sectionTitle">
+    <section className="overviewBox supplyBox">
+      <div className="boxHead">
         <h2>Запасы</h2>
-        <LinkButton onClick={() => nav('stock')}>Все запасы</LinkButton>
-      </div>
-      <div className="heroGrid">
-        {cards.map((s) => (
-          <StockCard s={s} key={s.drug.id} />
-        ))}
-        {cards.length === 1 && (
-          <button type="button" className="moreStock" onClick={() => open({ type: 'stock' })}>
-            <PackagePlus />
-            Добавить запас
-          </button>
+        {!!tracked.length && (
+          <LinkButton onClick={() => nav('stock')}>
+            Все запасы{tracked.length > 3 ? ' · ' + tracked.length : ''}
+          </LinkButton>
         )}
       </div>
+      {tracked.length ? (
+        <>
+          {tracked.slice(0, 3).map((s) => (
+            <StockCard s={s} key={s.drug.id} />
+          ))}
+          <button type="button" className="refill" onClick={() => open({ type: 'stock' })}>
+            <PackagePlus size={17} />
+            Пополнить запас
+          </button>
+        </>
+      ) : (
+        <div className="miniEmpty">
+          <PackageOpen size={25} />
+          <p>Укажите упаковки и остатки, чтобы видеть, на сколько приёмов хватит запаса.</p>
+          <Button onClick={() => open({ type: active ? 'stock' : 'drug' })}>
+            <PackagePlus size={17} />
+            {active ? 'Пополнить запас' : 'Добавить препарат'}
+          </Button>
+        </div>
+      )}
     </section>
   )
 }

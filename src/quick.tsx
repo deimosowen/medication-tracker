@@ -13,11 +13,12 @@ export function doseLabel(stock: StockInfo, entry: Entry) {
 }
 
 // Карточка копирует только количество. Для новой даты объём всегда сверяется с доступными упаковками.
-export function QuickPicks({ date }: { date: string }) {
+export function QuickPicks({ date, all = false }: { date: string; all?: boolean }) {
   const { db, at, open, stocks } = useApp()
+  const [expanded, setExpanded] = useState(false)
   const { choices, bundle } = useMemo(() => {
     const todayRows = db.entries.filter((e) => e.date === date)
-    const active = stocks.filter((s) => !s.drug.archived && (!todayRows.length || s.total > 0))
+    const active = stocks.filter((s) => !s.drug.archived && (all || !todayRows.length || s.total > 0))
     const picks = active
       .flatMap((s) => {
         if (todayRows.some((e) => e.drugId === s.drug.id)) return []
@@ -38,8 +39,8 @@ export function QuickPicks({ date }: { date: string }) {
       last.every((e) => picks.some((p) => p.prev.id === e.id))
         ? last
         : []
-    return { choices: picks.slice(0, 2), bundle }
-  }, [db, stocks, date, at])
+    return { choices: picks, bundle }
+  }, [db, stocks, date, at, all])
   if (!choices.length) return null
   return (
     <section className="quickPicks">
@@ -60,7 +61,7 @@ export function QuickPicks({ date }: { date: string }) {
         )}
       </div>
       <div className="quickGrid">
-        {choices.map(({ s, prev, label }) => (
+        {choices.slice(0, expanded ? undefined : 2).map(({ s, prev, label }) => (
           <button
             type="button"
             className="quickDrug"
@@ -82,6 +83,16 @@ export function QuickPicks({ date }: { date: string }) {
           </button>
         ))}
       </div>
+      {all && choices.length > 2 && (
+        <button
+          className="link allRecent"
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? 'Свернуть' : 'Показать ещё · ' + (choices.length - 2)}
+        </button>
+      )}
     </section>
   )
 }

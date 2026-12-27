@@ -9,32 +9,6 @@
   :root {
     --sidebar: 246px;
   }
-  .stockHero {
-    min-height: 235px;
-    padding: 27px 30px 24px;
-  }
-  .heroEstimate {
-    font-size: 14px;
-  }
-  .heroName {
-    font-size: 19px;
-  }
-  .heroSubtitle {
-    font-size: 14px;
-  }
-  .labHighlight {
-    min-height: 66px;
-  }
-  .labName {
-    font-size: 14px;
-  }
-  .heroGrid,
-  .homeGrid {
-    gap: 25px;
-  }
-  .week {
-    gap: 9px;
-  }
 }
 @media (max-height: 850px) and (min-width: 961px) {
   main {
@@ -43,49 +17,8 @@
   .pageHead {
     margin-bottom: 20px;
   }
-  .homeStock {
-    margin-bottom: 19px;
-  }
-  .homeStock > .sectionTitle {
-    margin-bottom: 12px;
-  }
-  .stockHero {
-    min-height: 196px;
-    padding-block: 19px;
-  }
-  .heroCount {
-    margin-block: 11px 4px;
-  }
-  .heroEstimate {
-    margin-top: 16px;
-  }
-  .panel.schedulePanel,
-  .panel.latestPanel {
-    padding-block: 19px;
-  }
-  .homeGrid .sectionTitle {
-    margin-bottom: 15px;
-  }
-  .week {
-    margin-bottom: 13px;
-  }
-  .weekday {
-    padding: 7px 0 6px;
-    gap: 2px;
-  }
   .entryLine {
     padding-block: 10px;
-  }
-  .labHighlight {
-    min-height: 54px;
-    padding-block: 9px;
-  }
-  .nextEvent,
-  .labSummary {
-    padding-block: 10px;
-  }
-  .bottomLink {
-    padding-top: 12px;
   }
   .sidebar {
     padding-block: 24px 16px;
@@ -120,56 +53,16 @@
   .syncCard {
     padding-inline: 9px;
   }
-  .heroGrid,
-  .homeGrid,
   .catalogGrid {
     gap: 17px;
   }
-  .heroBody {
-    max-width: 70%;
-  }
-  .heroCount {
-    font-size: 31px;
-    gap: 9px;
-  }
-  .heroCount span {
-    font-size: 12px;
-  }
-  .stockHero {
-    padding-inline: 21px;
-  }
-  .heroSubtitle {
-    font-size: 12px;
-  }
-  .bottleArt {
-    width: 42%;
-    right: -2%;
-  }
-  .heroEstimate {
-    gap: 5px;
-    font-size: 12px;
-    padding: 9px;
-  }
   .panel {
     padding: 21px;
-  }
-  .homeGrid {
-    grid-template-columns: 1.2fr 1fr;
-  }
-  .labHighlight {
-    grid-template-columns: minmax(0, 1.1fr) minmax(40px, 22%) minmax(68px, 0.65fr);
-    gap: 8px;
-  }
-  .labName {
-    font-size: 13px;
   }
   .entryMain {
     gap: 10px;
   }
   .entryLine .rowActions {
-    gap: 3px;
-  }
-  .week {
     gap: 3px;
   }
   .ltHead,
@@ -196,12 +89,6 @@
   .btn {
     font-size: 13px;
     padding: 9px 13px;
-  }
-  .homeGrid .panel {
-    padding-inline: 18px;
-  }
-  .heroCount {
-    gap: 5px 10px;
   }
   .stateBadge {
     font-size: 11.5px;
@@ -321,50 +208,11 @@
   .panel {
     padding: 20px;
   }
-  .heroGrid,
-  .homeGrid,
   .catalogGrid {
     gap: 16px;
   }
-  .heroEstimate {
-    font-size: 12px;
-    gap: 5px;
-    max-width: 86%;
-    padding-inline: 9px;
-  }
-  .heroBody {
-    max-width: 70%;
-  }
-  .stockHero {
-    padding: 20px;
-    min-height: 204px;
-  }
-  .heroCount {
-    font-size: 30px;
-  }
-  .heroSubtitle,
-  .heroCount span {
-    font-size: 12px;
-  }
-  .bottleArt {
-    width: 40%;
-    right: -2%;
-  }
-  .week {
-    gap: 3px;
-  }
   .entryLine .rowActions {
     gap: 4px;
-  }
-  .labHighlight {
-    gap: 7px;
-    grid-template-columns: minmax(0, 1fr) 22% 78px;
-  }
-  .labName {
-    font-size: 13px;
-  }
-  .labSummary {
-    padding: 12px;
   }
 }
 @media (max-width: 800px) {
@@ -376,46 +224,11 @@
   .pageHead > .actions {
     justify-content: flex-start;
   }
-  .homeGrid,
   .catalogGrid {
     grid-template-columns: 1fr;
   }
-  .heroSubtitle {
-    max-width: 220px;
-  }
-  .stockHero {
-    padding: 16px 17px;
-    border-radius: 17px;
-    min-height: 192px;
-  }
-  .heroCount {
-    font-size: 28px;
-    gap: 4px 8px;
-  }
-  .heroEstimate {
-    margin-top: 14px;
-  }
-  .heroName {
-    font-size: 16px;
-  }
-  .bottleArt {
-    right: -2%;
-    width: 41%;
-  }
-  .homeStock {
-    margin-bottom: 17px;
-  }
-  .labHighlight {
-    grid-template-columns: minmax(0, 1fr) minmax(65px, 24%) 90px;
-  }
-  .labHighlight .spark {
-    justify-self: end;
-  }
   .entryLine .rowActions {
     gap: 7px;
-  }
-  .homeGrid .panel {
-    padding: 20px;
   }
   .entryLine:has(.rowActions .btn) .entryMain {
     flex-basis: 0;
@@ -514,64 +327,11 @@
     width: 36px;
     height: 36px;
   }
-  .panel,
-  .homeGrid .panel {
+  .panel {
     padding: 17px 16px;
-  }
-  .heroGrid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .heroBody {
-    max-width: 69%;
-  }
-  .stockHero {
-    padding: 17px 20px;
-    min-height: 176px;
-  }
-  .heroCount {
-    margin: 8px 0 4px;
-    font-size: 29px;
-    gap: 9px;
-  }
-  .heroSubtitle {
-    max-width: none;
-    line-height: 1.4;
-  }
-  .heroEstimate {
-    padding: 8px 10px;
-    margin-top: 13px;
-    max-width: 74%;
-  }
-  .bottleArt {
-    width: 39%;
-    max-width: 186px;
-    right: -1%;
-    top: 1%;
-  }
-  .homeStock > .sectionTitle {
-    margin-bottom: 11px;
   }
   .sectionTitle {
     margin-bottom: 16px;
-  }
-  .weekday {
-    font-size: 11.5px;
-    min-height: 60px;
-    border-radius: 10px;
-    padding: 8px 0 6px;
-    gap: 2px;
-  }
-  .weekday b {
-    font-size: 16px;
-  }
-  .week {
-    margin: 0 -10px 18px;
-    gap: 2px;
-    grid-template-columns: 22px repeat(7, 1fr) 22px;
-  }
-  .week .iconBtn {
-    width: 22px;
   }
   .entryLine {
     gap: 7px;
@@ -606,19 +366,6 @@
   }
   .stateBadge svg {
     width: 13px;
-  }
-  .labHighlight {
-    min-height: 56px;
-    padding-block: 11px;
-  }
-  .nextEvent,
-  .labSummary {
-    gap: 10px;
-    padding: 11px;
-  }
-  .labSummary b,
-  .nextEvent b {
-    font-size: 13px;
   }
   .summaryLine {
     font-size: 12px;
@@ -994,12 +741,6 @@
   .pageHead > .actions .btn svg {
     width: 16px;
   }
-  .heroSubtitle {
-    font-size: 11.5px;
-  }
-  .stockHero {
-    padding-inline: 16px;
-  }
   .sidebar.expanded {
     max-width: 88vw;
   }
@@ -1009,8 +750,7 @@
   .inlineLinks .link {
     font-size: 12px;
   }
-  .panel,
-  .homeGrid .panel {
+  .panel {
     padding-inline: 14px;
   }
   .calendarPanel {
@@ -1040,14 +780,8 @@
   .entryLine .rowActions .stateBadge svg {
     display: none;
   }
-  .labName {
-    font-size: 12.5px;
-  }
   .calTools > .actions:first-child {
     gap: 2px;
-  }
-  .week {
-    gap: 0;
   }
   .swatches button {
     width: 23px;
@@ -1065,15 +799,6 @@
   }
 }
 @media (max-width: 360px) {
-  .heroEstimate {
-    font-size: 11px;
-  }
-  .heroSubtitle {
-    max-width: 96%;
-  }
-  .heroCount {
-    font-size: 26px;
-  }
   .entryInfo small {
     font-size: 11px;
   }
@@ -1089,12 +814,6 @@
   .pageHead > .actions .btn {
     font-size: 11.5px;
     padding-inline: 6px;
-  }
-  .labName {
-    font-size: 12px;
-  }
-  .labHighlight {
-    gap: 4px;
   }
   .segmented button {
     font-size: 11px;
@@ -1247,9 +966,6 @@
 }
 .dayDetails {
   scroll-margin-bottom: 90px;
-}
-.schedulePanel {
-  container-type: inline-size;
 }
 @container (max-width:510px) {
   .entryLine.planned {

@@ -18,7 +18,9 @@ import {
   LogOut,
   Menu,
   Package,
+  Plus,
   RefreshCw,
+  Search,
   X,
 } from 'lucide-react'
 import { type Change, type Db } from '../shared/model'
@@ -43,7 +45,9 @@ import {
   type Model,
   type Status,
 } from './core'
-import { Home, Calendar, EntryModal } from './schedule'
+import { Calendar, EntryModal } from './schedule'
+import { Home } from './overview'
+import { Finder } from './finder'
 import { Catalog, Inventory, StockModals } from './inventory'
 import { Analysis, InvitroLoginButton, LabModals } from './analysis'
 import { DataScreen, Diary, NoteModal, Report } from './records'
@@ -54,6 +58,8 @@ import './mobile.css'
 import './planner.css'
 import './remote.css'
 import { Insights } from './insights'
+import './workspace.css'
+import './overview.css'
 
 const menu = [
   { id: 'home', icon: LayoutGrid, label: 'Обзор' },
@@ -79,15 +85,19 @@ function route() {
 }
 function LogoutButton() {
   return (
-    <Button className="remoteLogout" onClick={logout}>
+    <Button className="remoteLogout" title="Выйти" onClick={logout}>
       <LogOut size={17} />
       Выйти
     </Button>
   )
 }
 function Sidebar() {
-  const { page, status, open, db, sync } = useApp()
+  const { page, day, at, status, open, db, sync, setDay } = useApp()
   const [expanded, setExpanded] = useState(false)
+  const find = () => {
+    setExpanded(false)
+    open({ type: 'find' })
+  }
   const brand = (
     <a className="brand" href="#/home" onClick={() => setExpanded(false)}>
       <img src="/icon.svg" width={37} height={37} alt="" />
@@ -99,7 +109,13 @@ function Sidebar() {
       href={'#/' + m.id}
       key={m.id}
       aria-current={page === m.id ? 'page' : undefined}
-      onClick={() => setExpanded(false)}
+      onClick={() => {
+        setExpanded(false)
+        if (page === m.id) {
+          if (page === 'home') setDay(at)
+          window.scrollTo(0, 0)
+        }
+      }}
     >
       <m.icon size={20} strokeWidth={1.85} />
       {m.label}
@@ -108,14 +124,28 @@ function Sidebar() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setExpanded(false)
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.code === 'KeyK' &&
+        !document.querySelector('dialog[open]')
+      ) {
+        e.preventDefault()
+        setExpanded(false)
+        open({ type: 'find' })
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [open])
   return (
     <>
       <div className={cx('mobileTop', remote && 'remoteTop')}>
         {brand}
+        <IconButton title="Поиск по журналу" onClick={find}>
+          <Search size={20} />
+        </IconButton>
         {remote && !expanded && <LogoutButton />}
         <IconButton title="Меню" onClick={() => setExpanded(true)}>
           <Menu />
@@ -129,6 +159,16 @@ function Sidebar() {
             <X />
           </IconButton>
         </div>
+        <button
+          type="button"
+          className="searchTrigger"
+          onClick={find}
+          aria-keyshortcuts="Control+k Meta+k"
+          aria-label="Поиск по журналу"
+        >
+          <Search size={18} /> Поиск{' '}
+          <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
+        </button>
         <nav aria-label="Основное меню">
           {menu.slice(0, 7).map(item)}
           <div className="navLabel">Управление</div>
@@ -195,11 +235,16 @@ function Sidebar() {
         )}
       </aside>
       <nav className="bottomNav" aria-label="Быстрые разделы">
-        {menu.slice(0, 4).map(item)}
-        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          <Menu size={20} />
-          Ещё
+        {menu.slice(0, 2).map(item)}
+        <button
+          type="button"
+          className="quickCreate"
+          aria-label={page === 'home' ? 'Добавить приём' : 'Быстрая запись'}
+          onClick={() => open({ type: 'entry', date: page === 'home' || page === 'calendar' ? day : at })}
+        >
+          <Plus size={25} strokeWidth={2.2} />
         </button>
+        {menu.slice(2, 4).map(item)}
       </nav>
     </>
   )
@@ -207,6 +252,8 @@ function Sidebar() {
 function Dialogs({ modal }: { modal: ModalState }) {
   const { status, close, sync, cancel, db, nav } = useApp()
   switch (modal.type) {
+    case 'find':
+      return <Finder />
     case 'entry':
       return <EntryModal data={modal} />
     case 'stock':
@@ -294,6 +341,11 @@ function Dialogs({ modal }: { modal: ModalState }) {
         <Modal title="Как пользоваться журналом">
           <div className="modalContent tips">
             {[
+              [
+                'home',
+                'Обзор и быстрый поиск',
+                'Листайте неделю стрелками или смахивайте даты на телефоне. Кнопка с ползунками меняет порядок блоков. Лупа или Ctrl+K открывает поиск по препарату, показателю и дате. Знак «+» внизу экрана добавляет запись на выбранный день.',
+              ],
               [
                 'calendar',
                 'Отметки и план',
@@ -561,7 +613,7 @@ function App() {
   return (
     <AppContext.Provider value={model}>
       <Sidebar />
-      <main>
+      <main className={page === 'home' ? 'overview' : undefined}>
         {loadError && (
           <Hint tone="warn">
             {loadError}{' '}

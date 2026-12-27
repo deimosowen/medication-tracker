@@ -1,18 +1,29 @@
 # MedLog
 
-**MedLog is a self-hosted medication journal for one person.** Plan upcoming doses, record what you took, and see how long your supplies will last. Keep lab results and daily notes alongside the calendar.
+A self-hosted medication journal for one person. Open today's schedule, record a dose and see what remains in each package. Lab results and daily notes share the same calendar.
 
-MedLog starts with an empty journal. The interface and spreadsheet labels are in Russian. This guide and the deployment notes are in English.
+[Quick start](#quick-start) · [First entry](#first-entry) · [Imports and backups](docs/data-and-integrations.md) · [Deployment](docs/deployment.md) · [Security](SECURITY.md)
 
-## What you can do
+[![MedLog on desktop and a seven-day calendar on a phone](docs/images/medlog.png)](docs/images/medlog.png)
 
-| Workspace | Main tasks |
-| --- | --- |
-| Calendar | Schedule recurring entries, record a dose, skip a date, or repeat a previous set of entries. |
-| Inventory | Track unopened packs, partial containers, concentrations, expiry dates, and stock by batch. Preview how far the current supply covers planned entries. |
-| Medication catalog | Define names, aliases, units, package sizes, and concentrations. Switch between mass and volume when a concentration is available. |
-| Lab results | Enter results manually, review a text-based PDF import, or connect an INVITRO account. Compare two dates and inspect the entries around a measurement. |
-| Journal and reports | Record notes, blood pressure, pulse, and weight. Filter a report by date, print it, or export CSV files. |
+MedLog starts with an empty journal. All examples shown here use fictional data. The interface and spreadsheet labels are in Russian. Documentation is in English.
+
+## Everyday use
+
+- **Open a day.** Tap a date in the overview or switch the calendar between month, week and list views. On a phone, the **+** button stays within reach as you scroll.
+- **Record or skip a dose.** Copy a recent quantity, choose a time and review the stock deduction before saving. Skipped entries leave inventory unchanged.
+- **Check supplies.** See unopened packages, partial containers and the dates covered by the current plan. Try another interval in the calculator without changing the schedule.
+- **Review a lab result.** Open a trend, check its units and reference range, and see which entries preceded that measurement. Compare two dates or filter by medication.
+
+<p align="center">
+  <a href="docs/images/record.png"><img src="docs/images/record.png" width="31%" alt="Recording a dose with linked quantity and volume fields"></a>
+  &nbsp;
+  <a href="docs/images/inventory.png"><img src="docs/images/inventory.png" width="31%" alt="Checking inventory against the plan and trying a different interval"></a>
+  &nbsp;
+  <a href="docs/images/results.png"><img src="docs/images/results.png" width="31%" alt="Following a lab result over time against its reference range"></a>
+</p>
+
+Use **Ctrl+K** or **⌘ K** to find a medication by name or alias, open a lab indicator, or jump to a date such as `15.04.2026`. On phones, tap the search icon. The controls beside **Обзор** (Overview) let you put lab results first, choose how many upcoming days to show and hide the latest diary entry. These layout preferences stay in your browser.
 
 The experimental charts display estimates alongside recorded lab measurements. Do not use these estimates to choose medication, change a dose, or schedule treatment.
 
@@ -51,6 +62,10 @@ On Windows, `start-local.bat` starts the Node.js version. With Docker Desktop in
 3. Pick a date in **Календарь** (Calendar). Enter a quantity or select a previous entry. Review the date, quantity, and stock deduction before confirming.
 4. Use **Данные** (Data) to download a backup before a bulk import. Backups contain readable health information. Keep them outside version control.
 
+## Data and reports
+
+Enter lab results manually, review a text-based PDF import or connect an INVITRO account. The diary supports notes, blood pressure, pulse and weight. Filter a report by date, print it or export it as a CSV file. See [Data and integrations](docs/data-and-integrations.md) for spreadsheet layouts, optional services and backup formats.
+
 ## Development
 
 ```sh
@@ -69,7 +84,5 @@ The browser suite uses an isolated test journal and synthetic records. It expect
 | [server](server/) | Node.js API, file storage, authentication, and import workers |
 | [test](test/) | Unit tests and Playwright workflows |
 | [deploy](deploy/) | Example configuration for a password-protected installation |
-
-See [Data and integrations](docs/data-and-integrations.md) for spreadsheet layout, backups, optional integrations, and data boundaries. Read the [security notes](SECURITY.md) before using personal data.
 
 Golos Text is bundled under the [SIL Open Font License](public/fonts/OFL.txt).
