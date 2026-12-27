@@ -14,6 +14,8 @@ MedLog starts with an empty journal. All examples shown here use fictional data.
 - **Record or skip a dose.** Copy a recent quantity, choose a time and review the stock deduction before saving. Skipped entries leave inventory unchanged.
 - **Check supplies.** See unopened packages, partial containers and the dates covered by the current plan. Try another interval in the calculator without changing the schedule.
 - **Review a lab result.** Open a trend, check its units and reference range, and see which entries preceded that measurement. Compare two dates or filter by medication.
+- **Personalize the overview.** Choose **Выбрать** (Select) under lab results, search by test name or code, and order the results with the arrows. Each one shows its own latest measurement date. Switch back to **Последний визит** (Latest visit) for automatic selection.
+- **Manage an optional profile.** Open **Профиль** (Profile) from the menu or the person icon on your phone. You can save or clear your name, birth date, email and phone. Entering contact details has no effect on sign-in or password recovery.
 
 <p align="center">
   <a href="docs/images/record.png"><img src="docs/images/record.png" width="31%" alt="Recording a dose with linked quantity and volume fields"></a>
@@ -25,7 +27,7 @@ MedLog starts with an empty journal. All examples shown here use fictional data.
 
 Use **Ctrl+K** or **⌘ K** to find a medication by name or alias, open a lab indicator, or jump to a date such as `15.04.2026`. On phones, tap the search icon. The controls beside **Обзор** (Overview) let you put lab results first, choose how many upcoming days to show and hide the latest diary entry. These layout preferences stay in your browser.
 
-The experimental charts display estimates alongside recorded lab measurements. Do not use these estimates to choose medication, change a dose, or schedule treatment.
+The optional total testosterone card follows the current time on your device. It uses the same experimental calculation as **Аналитика** (Analytics). The model range and mean absolute error from historical checks describe different sources of uncertainty. Actual measurements can fall outside the range. Open the card for details or hide it in the overview settings. Do not use estimates to choose medication, change a dose, or schedule treatment.
 
 ## Quick start
 

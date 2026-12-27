@@ -21,6 +21,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  UserRound,
   X,
 } from 'lucide-react'
 import { type Change, type Db } from '../shared/model'
@@ -47,6 +48,7 @@ import {
 } from './core'
 import { Calendar, EntryModal } from './schedule'
 import { Home } from './overview'
+import { ProfilePage } from './profile'
 import { Finder } from './finder'
 import { Catalog, Inventory, StockModals } from './inventory'
 import { Analysis, InvitroLoginButton, LabModals } from './analysis'
@@ -60,6 +62,7 @@ import './remote.css'
 import { Insights } from './insights'
 import './workspace.css'
 import './overview.css'
+import './preferences.css'
 
 const menu = [
   { id: 'home', icon: LayoutGrid, label: 'Обзор' },
@@ -71,6 +74,7 @@ const menu = [
   { id: 'report', icon: ChartNoAxesCombined, label: 'Отчёты' },
   { id: 'catalog', icon: BookOpen, label: 'Справочник' },
   { id: 'data', icon: Database, label: 'Данные' },
+  { id: 'profile', icon: UserRound, label: 'Профиль' },
 ]
 function route() {
   const [p, s] = location.hash.replace(/^#\/?/, '').split('/')
@@ -146,6 +150,16 @@ function Sidebar() {
         <IconButton title="Поиск по журналу" onClick={find}>
           <Search size={20} />
         </IconButton>
+        <a
+          href="#/profile"
+          className="mobileProfile iconBtn"
+          aria-label="Профиль"
+          title="Профиль"
+          aria-current={page === 'profile' ? 'page' : undefined}
+          onClick={() => setExpanded(false)}
+        >
+          <UserRound size={20} />
+        </a>
         {remote && !expanded && <LogoutButton />}
         <IconButton title="Меню" onClick={() => setExpanded(true)}>
           <Menu />
@@ -367,6 +381,11 @@ function Dialogs({ modal }: { modal: ModalState }) {
                 'Нажмите на показатель, чтобы открыть историю и посмотреть записи о приёмах рядом с датами измерений.',
               ],
               [
+                'profile',
+                'Профиль и главный экран',
+                'Заполните контакты или выберите показатели для обзора. Настройки и личные данные сохраняются отдельно от записей журнала.',
+              ],
+              [
                 'data',
                 'Сохранность данных',
                 remote
@@ -404,6 +423,7 @@ function App() {
   const [db, setDb] = useState<Db | null>(null)
   const [loadError, setLoadError] = useState('')
   const [locationState, setLocation] = useState(route)
+  const profileDirty = useRef(false)
   const { page, sub } = locationState
   const [day, setDay] = useState(() => (page === 'calendar' && validDay(sub) ? sub : today()))
   const [at, setAt] = useState(today)
@@ -496,8 +516,23 @@ function App() {
   useEffect(() => {
     void reload()
     void poll()
-    const change = () => {
+    const change = (event: HashChangeEvent) => {
       const newRoute = route()
+      if (profileDirty.current && newRoute.page !== 'profile') {
+        history.replaceState(history.state, '', event.oldURL)
+        setModal({
+          type: 'confirm',
+          title: 'Перейти без сохранения?',
+          description: 'В профиле есть несохранённые изменения.',
+          submit: 'Перейти',
+          action: async () => {
+            profileDirty.current = false
+            location.hash = new URL(event.newURL).hash
+            setModal(null)
+          },
+        })
+        return
+      }
       setLocation(newRoute)
       setModal(null)
       if (newRoute.page === 'calendar' && validDay(newRoute.sub)) setDay(newRoute.sub)
@@ -622,7 +657,7 @@ function App() {
             </button>
           </Hint>
         )}
-        <Screen />
+        {page === 'profile' ? <ProfilePage dirty={profileDirty} /> : <Screen />}
       </main>
       {modal && <Dialogs key={modal.type} modal={modal} />}
       {notice && (

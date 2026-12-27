@@ -6,6 +6,14 @@ MedLog creates a single journal on the first write. The default Node.js path is 
 
 MedLog keeps a snapshot before the first edit each day and before imports or restores. These snapshots share a disk with the journal. Make a separate protected backup before moving data between installations. A restore replaces the whole journal. Two installations do not synchronize automatically.
 
+## Profile and overview
+
+The optional profile and the overview selection belong to the same single-owner installation. Opening that installation on another device gives you the same saved profile, indicators and estimate visibility. Section order, the number of upcoming days, and diary visibility stay in each browser.
+
+The first save creates `profile.json` or `overview.json` next to the journal. Both files contain readable private data. Each has an independent revision to prevent a stale browser tab from overwriting newer edits. The app requests contact fields only when you open **Профиль** (Profile). The lab importer and the optional model for data checks receive no profile fields.
+
+Journal downloads, automatic journal snapshots and CSV reports exclude these two files. Restoring a journal leaves the settings intact. For a full migration, stop the service and transfer the protected data directory separately. Clearing the profile in the app leaves the journal, overview selection, and password unchanged. Existing external copies are independent.
+
 ## Spreadsheet import
 
 On the **Данные** page, select an XLSX workbook and review the preview. The importer looks for a sheet named **Приёмы** or **Приемы**, falling back to the first sheet. Put **Дата** in A1, one medication per column, then **Анализы**. For example, this fictional sheet records a quantity on one day and a check mark without a quantity on the next.

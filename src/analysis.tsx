@@ -12,6 +12,7 @@ import {
   FileUp,
   FlaskConical,
   Info,
+  ListFilter,
   LogIn,
   Plus,
   RefreshCw,
@@ -80,34 +81,56 @@ function Value({ lab: l }: { lab: Lab }) {
     </span>
   )
 }
-export function LatestLabs() {
+export function LatestLabs({ selected, onSelect }: { selected: string[] | null; onSelect: () => void }) {
   const { db, nav, open, groups, sync } = useApp()
   const date = groups.reduce((d, g) => (d > g.last.date ? d : g.last.date), '')
   const rows = db.labs.filter((l) => l.date === date)
   const abnormal = rows.filter(outside).length
-  const latest = groups
-    .filter((i) => i.last.date === date)
-    .sort((a, b) => Number(outside(b.last)) - Number(outside(a.last)))
-    .slice(0, 4)
+  const byKey = new Map(groups.map((i) => [i.key, i]))
+  const latest =
+    selected !== null
+      ? selected.flatMap((k) => byKey.get(k) ?? [])
+      : groups
+          .filter((i) => i.last.date === date)
+          .sort((a, b) => Number(outside(b.last)) - Number(outside(a.last)))
+          .slice(0, 4)
   return (
-    <section className="overviewBox labBox">
+    <section className={cx('overviewBox labBox', selected !== null && 'chosenLabs')}>
       <div className="boxHead">
-        <h2>Анализы</h2>
-        {!!date && <LinkButton onClick={() => nav('labs')}>Все анализы</LinkButton>}
+        <h2>{selected === null ? 'Анализы' : 'Мои показатели'}</h2>
+        <button
+          type="button"
+          className="link selectReadings"
+          aria-label="Выбрать показатели"
+          onClick={onSelect}
+        >
+          <ListFilter size={16} />
+          Выбрать
+        </button>
       </div>
-      {date ? (
+      {date || selected !== null ? (
         <>
-          <button className="visitLink" type="button" onClick={() => nav('labs/day-' + date)}>
-            <FlaskConical size={18} />
-            <span>
-              <b>{localDate(date)}</b>
-              <small>
-                {rows.length} {plural(rows.length, ['результат', 'результата', 'результатов'])}
-                {abnormal > 0 && <em> · {abnormal} вне референса</em>}
-              </small>
-            </span>
-            <ChevronRight size={17} />
-          </button>
+          {selected === null && (
+            <button className="visitLink" type="button" onClick={() => nav('labs/day-' + date)}>
+              <FlaskConical size={18} />
+              <span>
+                <b>{localDate(date)}</b>
+                <small>
+                  {rows.length} {plural(rows.length, ['результат', 'результата', 'результатов'])}
+                  {abnormal > 0 && <em> · {abnormal} вне референса</em>}
+                </small>
+              </span>
+              <ChevronRight size={17} />
+            </button>
+          )}
+          {selected && selected.length === 0 && (
+            <p className="readingEmpty">Выберите показатели, чтобы видеть здесь их последние значения.</p>
+          )}
+          {selected && selected.length > latest.length && (
+            <p className="readingEmpty">
+              Нет результатов для части выбранных показателей ({selected.length - latest.length}).
+            </p>
+          )}
           {latest.map((i) => {
             const warn = outside(i.last),
               delta = i.delta
@@ -115,9 +138,15 @@ export function LatestLabs() {
               <button type="button" className="reading" key={i.key} onClick={() => nav(labRoute(i.key))}>
                 <span className="readingName">
                   <b>{i.last.name}</b>
+                  {selected !== null && (
+                    <small>
+                      <time dateTime={i.last.date}>{fullDate(i.last.date)}</time>
+                    </small>
+                  )}
                   {warn ? (
                     <small className="rangeAlert">{labFlagTitle[flagOf(i.last)]}</small>
                   ) : (
+                    selected === null &&
                     delta != null &&
                     i.prev && (
                       <small title={'Предыдущий результат от ' + fullDate(i.prev.date)}>
@@ -133,6 +162,9 @@ export function LatestLabs() {
               </button>
             )
           })}
+          <div className="allReadings">
+            <LinkButton onClick={() => nav('labs')}>Все анализы</LinkButton>
+          </div>
         </>
       ) : (
         <div className="miniEmpty">

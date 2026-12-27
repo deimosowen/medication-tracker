@@ -1,6 +1,6 @@
 # Security and privacy
 
-MedLog is designed for a single owner. Treat the journal, exported reports, browser profiles, and backups as sensitive.
+MedLog is designed for a single owner. Treat the journal, profile, overview settings, exported reports, browser profiles, and backups as sensitive. Anyone signed into the same installation can see and edit the same profile. The optional email and phone fields are stored locally by the application and are never used to send messages or reset a password.
 
 - Local mode trusts the computer and has no password prompt. Keep the published Docker port bound to `127.0.0.1`. Anyone with access to the same machine may be able to use it.
 - Restrict the data directory to the account running the application. Journal files and exports contain readable data. Store backups separately, encrypt them, and test recovery using a disposable copy.

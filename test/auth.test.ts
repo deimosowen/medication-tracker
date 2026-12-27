@@ -115,8 +115,10 @@ test('Гостю доступна форма входа. Защищённые з
   assert.match(root.html, /<form\b[^>]*action\s*=\s*["']?\/auth\/login\b/i)
   assert.match(root.html, /<form\b[^>]*method\s*=\s*["']?post\b/i)
   assert.match(root.html, /<input\b[^>]*name\s*=\s*["']?password\b/i)
-  assert.equal((await send('/api/data')).status, 401)
-  assert.equal((await send('/api/data', { form: {} })).status, 401)
+  for (const route of ['/api/data', '/api/overview', '/api/profile']) {
+    assert.equal((await send(route)).status, 401)
+    assert.equal((await send(route, { form: {} })).status, 401)
+  }
   assert.equal((await send('/assets/app.js')).status, 401)
   assert.equal((await send('/assets/app.css')).status, 401)
 })
@@ -131,7 +133,7 @@ test('Проверяются Host и Origin, включая пустой и от
   }
   const cookie = await login()
   assert.equal((await send('/api/data', { cookie, host: outside })).status, 403)
-  for (const route of ['/api/data', '/auth/logout', '/auth/password']) {
+  for (const route of ['/api/data', '/api/overview', '/api/profile', '/auth/logout', '/auth/password']) {
     assert.equal((await send(route, { cookie, origin: 'https://' + outside, form: {} })).status, 403)
   }
   assert.equal((await send('/api/data', { cookie })).status, 204)
@@ -143,10 +145,14 @@ test('После верного пароля сессия открывает ж�
   assert.equal(failed.status, 401)
   const cookie = await login()
   assert.equal((await send('/', { cookie })).status, 204)
-  assert.equal((await send('/api/data', { cookie })).status, 204)
-  assert.equal((await send('/api/data', { cookie, form: {} })).status, 204)
+  for (const route of ['/api/data', '/api/overview', '/api/profile']) {
+    assert.equal((await send(route, { cookie })).status, 204)
+    assert.equal((await send(route, { cookie, form: {} })).status, 204)
+  }
   assert.equal((await send('/auth/logout', { cookie, form: {} })).status, 303)
-  assert.equal((await send('/api/data', { cookie })).status, 401)
+  for (const route of ['/api/data', '/api/overview', '/api/profile']) {
+    assert.equal((await send(route, { cookie })).status, 401)
+  }
 })
 
 test('Ошибки текущего пароля, длины и подтверждения не меняют сохранённый пароль', async (t) => {

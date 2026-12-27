@@ -8,6 +8,8 @@ import { today } from '../shared/dates.js'
 import { qualityFacts } from '../shared/quality.js'
 import { requestQwen } from './qwen.js'
 import { Store } from './store.js'
+import { PreferenceFile } from './preferences.js'
+import { blankProfile, defaultDashboard, profileSchema, dashboardSchema } from '../shared/preferences.js'
 import { readSheet, applySheet } from './sheet.js'
 import { collectCabinet } from './cabinet.js'
 import { bridgeReady, requestResults } from './bridge.js'
@@ -38,6 +40,8 @@ if (
 }
 const auth = remote ? createAuth(origin!, passwordFile!) : null
 const store = new Store(path.resolve(process.env.DATA_DIR ?? 'data/store'))
+const profile = new PreferenceFile(store.dir, 'profile', profileSchema, blankProfile)
+const overview = new PreferenceFile(store.dir, 'overview', dashboardSchema, defaultDashboard)
 const hosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`])
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -76,9 +80,9 @@ async function read(req: IncomingMessage, max: number) {
   }
   return Buffer.concat(chunks)
 }
-async function json(req: IncomingMessage) {
+async function json(req: IncomingMessage, max = 40 * 1024 * 1024) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw fail('Нужны данные JSON', 415)
-  const input = await read(req, 40 * 1024 * 1024)
+  const input = await read(req, max)
   try {
     return JSON.parse(input.toString('utf8'))
   } catch {
@@ -146,6 +150,16 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     )
       throw fail('Доступ закрыт', 403)
     if (req.method === 'GET' && p === '/api/data') return send(res, 200, store.db)
+    if (p === '/api/profile' || p === '/api/overview') {
+      const file = p === '/api/profile' ? profile : overview
+      if (req.method === 'GET') return send(res, 200, file.read())
+      if (req.method !== 'POST') throw fail('Метод не поддерживается', 405)
+      const revision = req.headers['x-revision']
+      if (typeof revision !== 'string' || !/^\d+$/.test(revision))
+        throw fail('Не указана версия настроек', 409)
+      const input = await json(req, p === '/api/profile' ? 8192 : 1024 * 1024)
+      return send(res, 200, file.write(Number(revision), input))
+    }
     if (req.method === 'GET' && p === '/api/sync')
       return send(res, 200, {
         ...job,

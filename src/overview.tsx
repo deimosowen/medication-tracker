@@ -8,6 +8,7 @@ import {
   ChevronRight,
   HeartPulse,
   NotebookPen,
+  ListFilter,
   Plus,
   SlidersHorizontal,
   TriangleAlert,
@@ -23,7 +24,12 @@ import {
   validDay,
 } from '../shared/dates'
 import { type Entry, intakeLabel } from '../shared/model'
-import { Add, Button, IconButton, Modal, Segmented, cap, cx, fmt, useApp } from './core'
+import { Add, Button, IconButton, Modal, Segmented, Hint, message, cap, cx, fmt, useApp } from './core'
+import { IndicatorPicker } from './indicators'
+import { LevelSummary } from './level'
+import { usePreferences } from './preferences'
+import { type Dashboard, type Versioned } from '../shared/preferences'
+import { isTotalTestosterone, identify } from '../shared/testosterone'
 import { LatestLabs } from './analysis'
 import { StockCards } from './inventory'
 import { QuickPicks, doseLabel } from './quick'
@@ -35,16 +41,17 @@ const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 const settingsKey = 'overview-layout-v1'
 const initial = { labsFirst: false, diary: true, moreDays: false }
 type Settings = typeof initial
-function preferences(): Settings {
+function preferences(): Settings | null {
   try {
     const saved = JSON.parse(localStorage.getItem(settingsKey) || 'null')
+    if (!saved) return null
     return {
       labsFirst: saved?.labsFirst === true,
       diary: saved?.diary !== false,
       moreDays: saved?.moreDays === true,
     }
   } catch {
-    return initial
+    return null
   }
 }
 
@@ -396,19 +403,56 @@ function DiaryPreview() {
     </section>
   )
 }
-function EditLayout({
-  prefs,
-  update,
-  close,
-}: {
+type EditorProps = {
   prefs: Settings
-  update: (s: Settings) => void
+  apply: (s: Settings) => void
   close: () => void
-}) {
+  autoLevel: boolean
+  source: Versioned<Dashboard>
+  save: (v: Dashboard, rev: number) => Promise<Versioned<Dashboard>>
+  busy: boolean
+  pick: () => void
+}
+function EditLayout({ prefs, apply, close, autoLevel, source, save, busy, pick }: EditorProps) {
   const [next, setNext] = useState(prefs)
+  const [level, setLevel] = useState(source.value.showLevel)
+  const [error, setError] = useState('')
+  const confirm = async () => {
+    setError('')
+    try {
+      if (level !== source.value.showLevel) await save({ ...source.value, showLevel: level }, source.rev)
+      apply(next)
+    } catch (e) {
+      setError(message(e))
+    }
+  }
   return (
-    <Modal title="Настроить обзор" size="small" onClose={close}>
+    <Modal
+      title="Настроить обзор"
+      size="small"
+      onClose={() => {
+        if (!busy) close()
+      }}
+    >
       <div className="modalContent layoutSettings">
+        <div className="sharedSettings">
+          <h3>На всех устройствах</h3>
+          <label className="levelToggle">
+            <span>Оценка тестостерона</span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={level ?? autoLevel}
+              disabled={busy}
+              onChange={(e) => setLevel(e.target.checked)}
+            />
+          </label>
+          <button type="button" className="link" onClick={pick} disabled={busy}>
+            <ListFilter size={17} />
+            Выбрать показатели анализов
+            <ChevronRight size={16} />
+          </button>
+        </div>
         <h3>Что показывать первым</h3>
         <Segmented
           label="Порядок разделов"
@@ -437,13 +481,25 @@ function EditLayout({
           />
           Последняя запись в дневнике
         </label>
-        <small>Настройки вида сохраняются в этом браузере. Данные журнала не изменятся.</small>
+        <small>Порядок разделов, число дней и видимость дневника сохраняются в этом браузере.</small>
+        {error && (
+          <div role="alert">
+            <Hint tone="warn">{error}</Hint>
+          </div>
+        )}
       </div>
       <div className="modalFoot">
-        <Button variant="plain" onClick={() => setNext(initial)}>
+        <Button
+          variant="plain"
+          disabled={busy}
+          onClick={() => {
+            setNext(initial)
+            setLevel(null)
+          }}
+        >
           Сбросить
         </Button>
-        <Button variant="primary" onClick={() => update(next)}>
+        <Button variant="primary" onClick={confirm} disabled={busy}>
           <Check size={17} />
           Применить
         </Button>
@@ -451,25 +507,46 @@ function EditLayout({
     </Modal>
   )
 }
+
 export function Home() {
-  const { open, day, toast } = useApp()
-  const [prefs, setPrefs] = useState(preferences)
-  const [editing, edit] = useState(false)
+  const { open, day, toast, db, sub, nav } = useApp()
+  const [stored, setPrefs] = useState(preferences)
+  const [layout, edit] = useState(false)
+  const [picker, pick] = useState(false)
+  const editing = layout || sub === 'layout'
+  const picking = picker || sub === 'indicators'
+  const { snapshot, problem, busy, save, reload } = usePreferences('overview', !editing && !picking)
+  const autoLevel = useMemo(
+    () => db.labs.some(isTotalTestosterone) || db.drugs.some((d) => !d.archived && identify(d)),
+    [db],
+  )
+  const showLevel = snapshot && (snapshot.value.showLevel ?? autoLevel)
+  const selected = snapshot?.value.indicators ?? null
+  const prefs = stored ?? { ...initial, labsFirst: !!selected?.length }
+  const closeLayout = () => {
+    edit(false)
+    if (sub === 'layout') nav('home')
+  }
+  const closePicker = () => {
+    pick(false)
+    if (sub === 'indicators') nav('home')
+  }
   const apply = (value: Settings) => {
     setPrefs(value)
-    edit(false)
+    closeLayout()
     try {
       localStorage.setItem(settingsKey, JSON.stringify(value))
     } catch {
       toast('Браузер запретил сохранение. Вид изменён до закрытия страницы.')
     }
   }
+  const labs = snapshot && <LatestLabs selected={selected} onSelect={() => pick(true)} />
   return (
     <>
       <header className="overviewHead">
         <h1>Обзор</h1>
         <div className="actions">
-          <IconButton title="Настроить обзор" onClick={() => edit(true)}>
+          <IconButton title="Настроить обзор" disabled={!snapshot} onClick={() => edit(true)}>
             <SlidersHorizontal size={19} />
           </IconButton>
           <Button title="Запись в дневник" onClick={() => open({ type: 'note', date: day })}>
@@ -479,19 +556,44 @@ export function Home() {
           <Add onClick={() => open({ type: 'entry', date: day })}>Добавить приём</Add>
         </div>
       </header>
-      <div className="overviewGrid">
+      {problem && (
+        <div className="overviewProblem">
+          <Hint tone="warn">
+            Настройки обзора не загружены. {problem}{' '}
+            <button type="button" className="link" onClick={reload}>
+              Повторить
+            </button>
+          </Hint>
+        </div>
+      )}
+      <div className={cx('overviewGrid', prefs.labsFirst && 'labsFirst')}>
         <div className="agendaColumn">
           <Schedule />
           <Upcoming more={prefs.moreDays} />
           {prefs.diary && <DiaryPreview />}
         </div>
         <div className="overviewRail">
-          {prefs.labsFirst && <LatestLabs />}
+          {showLevel && <LevelSummary />}
+          {prefs.labsFirst && labs}
           <StockCards />
-          {!prefs.labsFirst && <LatestLabs />}
+          {!prefs.labsFirst && labs}
         </div>
       </div>
-      {editing && <EditLayout prefs={prefs} update={apply} close={() => edit(false)} />}
+      {editing && snapshot && (
+        <EditLayout
+          prefs={prefs}
+          apply={apply}
+          autoLevel={autoLevel}
+          source={snapshot}
+          save={save}
+          busy={busy}
+          close={closeLayout}
+          pick={() => pick(true)}
+        />
+      )}
+      {picking && snapshot && (
+        <IndicatorPicker source={snapshot} save={save} busy={busy} close={closePicker} />
+      )}
     </>
   )
 }

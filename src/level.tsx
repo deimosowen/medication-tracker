@@ -34,8 +34,8 @@ const short = (day: string) => fullDate(day).slice(0, 5)
 const round = (v: number) => Math.round(v).toLocaleString('ru-RU')
 const unit = 'нмоль/л'
 
-export function LevelPanel() {
-  const { db, nav } = useApp()
+function useLevel() {
+  const { db } = useApp()
   const [now, setNow] = useState(clock)
   const [picked, pick] = useState<Moment | null>(null)
   const [assumedTime, setAssumed] = useState('12:00')
@@ -61,10 +61,164 @@ export function LevelPanel() {
     () => estimateLevel(db, future ? now : moment, { assumedTime, imported, live }),
     [db, moment, now, live, assumedTime, imported, future],
   )
-  const { estimate, low, high, last, elapsedHours, mae, lagRange, amountRange } = report
+  const { last, elapsedHours, lagRange, amountRange } = report
   const outside =
     elapsedHours !== null && lagRange && (elapsedHours < lagRange[0] || elapsedHours > lagRange[1])
   const doseOutside = last && amountRange && (last.amount < amountRange[0] || last.amount > amountRange[1])
+  return {
+    now,
+    setNow,
+    pick,
+    assumedTime,
+    setAssumed,
+    imported,
+    setImported,
+    moment,
+    live,
+    future,
+    report,
+    outside,
+    doseOutside,
+  }
+}
+
+function MiniCurve({ series }: { series: LevelReport['series'] }) {
+  if (series.length < 2) return null
+  const points = [...series].reverse()
+  const max = Math.max(...points.map((p) => p.high), 1)
+  const coords = (key: 'value' | 'high' | 'low') =>
+    points.map((p, i) =>
+      [5 + (120 * i) / (points.length - 1), 53 - (46 * p[key]) / max].map((n) => n.toFixed(2)).join(','),
+    )
+  const end = points.at(-1)!
+  return (
+    <svg className="currentCurve" viewBox="0 0 130 60" aria-hidden="true" fill="none">
+      <path d="M5 53H125 M5 30H125 M5 7H125" stroke="#d8e1f8" strokeDasharray="3 4" />
+      <polygon
+        points={[...coords('high'), ...coords('low').reverse()].join(' ')}
+        fill="currentColor"
+        opacity=".14"
+      />
+      <polyline
+        points={coords('value').join(' ')}
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle
+        cx="125"
+        cy={53 - (46 * end.value) / max}
+        r="4.3"
+        fill="currentColor"
+        stroke="white"
+        strokeWidth="1.8"
+      />
+    </svg>
+  )
+}
+
+export function LevelSummary() {
+  const { nav } = useApp()
+  const { moment, report, outside, doseOutside } = useLevel()
+  const { estimate, low, high, mae, last, trials } = report
+  return (
+    <section className="overviewBox currentLevel" aria-label="Расчёт общего тестостерона сейчас">
+      <button
+        className="currentTitle"
+        type="button"
+        onClick={() => nav('insights')}
+        aria-label="Открыть расчёт тестостерона в аналитике"
+      >
+        <span>
+          <ChartSpline size={19} />
+          Общий тестостерон
+        </span>
+        <ChevronRight size={19} />
+      </button>
+      {estimate !== null && low !== null && high !== null ? (
+        <>
+          <div className="currentResult">
+            <div>
+              <small>
+                Оценка на <time dateTime={moment.date + 'T' + moment.time}>{moment.time}</time>
+              </small>
+              <div className="currentNumber">
+                <b>≈ {round(estimate)}</b> {unit}
+              </div>
+            </div>
+            <MiniCurve series={report.series} />
+          </div>
+          <div className="currentStats">
+            <div>
+              <small>Разброс модели</small>
+              <strong>
+                {round(low)}–{round(high)}
+              </strong>{' '}
+              {unit}
+            </div>
+            <div>
+              <small>Средняя ошибка</small>
+              {mae === null ? (
+                <span>Пока нет проверок</span>
+              ) : (
+                <>
+                  <strong>{round(mae)}</strong> {unit}
+                </>
+              )}
+            </div>
+          </div>
+          <div className="currentFoot">
+            {last && (
+              <small>
+                Инъекция {short(last.date)} {last.assumed ? 'около ' : 'в '}
+                {last.time}
+                {mae !== null &&
+                  ' · ' +
+                    trials.length +
+                    ' ' +
+                    plural(trials.length, ['проверка', 'проверки', 'проверок']) +
+                    ' по истории'}
+              </small>
+            )}
+            {(outside || doseOutside) && (
+              <small className="currentAlert">
+                <Info size={15} />В истории нет проверки для таких условий.
+              </small>
+            )}
+            <small>Фактический уровень может выйти за этот диапазон.</small>
+          </div>
+        </>
+      ) : (
+        <div className="currentEmpty">
+          <p>{report.error}</p>
+          <button type="button" className="link" onClick={() => nav('insights')}>
+            Открыть аналитику <ArrowRight size={15} />
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+export function LevelPanel() {
+  const { db, nav } = useApp()
+  const {
+    now,
+    setNow,
+    pick,
+    assumedTime,
+    setAssumed,
+    imported,
+    setImported,
+    moment,
+    live,
+    future,
+    report,
+    outside,
+    doseOutside,
+  } = useLevel()
+  const { estimate, low, high, last, elapsedHours, mae, lagRange, amountRange } = report
   const labs = db.labs.filter(
     (l) => l.code === '64TES' && l.date === moment.date && l.time && l.time <= moment.time,
   )
