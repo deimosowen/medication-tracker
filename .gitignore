@@ -58,3 +58,10 @@ cookies*.txt
 coverage/
 .DS_Store
 Thumbs.db
+*.dump
+*.pgdump
+*.backup
+*.sql
+owner-code.txt
+pgdata/
+pg-data/

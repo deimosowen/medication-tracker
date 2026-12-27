@@ -40,6 +40,8 @@ import {
   logout,
   message,
   remote,
+  signedIn,
+  ownerAccess,
   timeStamp,
   useApp,
   type ModalState,
@@ -84,7 +86,7 @@ function route() {
   } catch {
     /* Неполная ссылка. */
   }
-  const known = menu.some((m) => m.id === p) || (remote && p === 'invitro')
+  const known = menu.some((m) => m.id === p) || (ownerAccess && remote && p === 'invitro')
   return { page: known ? p : 'home', sub }
 }
 function LogoutButton() {
@@ -145,7 +147,7 @@ function Sidebar() {
   }, [open])
   return (
     <>
-      <div className={cx('mobileTop', remote && 'remoteTop')}>
+      <div className={cx('mobileTop', signedIn && 'remoteTop')}>
         {brand}
         <IconButton title="Поиск по журналу" onClick={find}>
           <Search size={20} />
@@ -160,7 +162,7 @@ function Sidebar() {
         >
           <UserRound size={20} />
         </a>
-        {remote && !expanded && <LogoutButton />}
+        {signedIn && !expanded && <LogoutButton />}
         <IconButton title="Меню" onClick={() => setExpanded(true)}>
           <Menu />
         </IconButton>
@@ -200,41 +202,43 @@ function Sidebar() {
             <HelpCircle size={18} />
             Как пользоваться
           </button>
-          <div className="syncCard">
-            <div className="syncHead">
-              <span className="invMark">
-                <FlaskConical size={17} />
-              </span>
-              <b>ИНВИТРО</b>
-              <IconButton
-                title={status?.running ? 'Загрузка анализов' : 'Обновить анализы'}
+          {ownerAccess && (
+            <div className="syncCard">
+              <div className="syncHead">
+                <span className="invMark">
+                  <FlaskConical size={17} />
+                </span>
+                <b>ИНВИТРО</b>
+                <IconButton
+                  title={status?.running ? 'Загрузка анализов' : 'Обновить анализы'}
+                  onClick={() => {
+                    setExpanded(false)
+                    void sync()
+                  }}
+                >
+                  <RefreshCw className={status?.running ? 'spin' : ''} size={16} />
+                </IconButton>
+              </div>
+              <button
+                type="button"
+                className="syncText"
                 onClick={() => {
                   setExpanded(false)
-                  void sync()
+                  open({ type: 'sync' })
                 }}
               >
-                <RefreshCw className={status?.running ? 'spin' : ''} size={16} />
-              </IconButton>
+                {status?.running
+                  ? 'Идёт загрузка…'
+                  : status?.error
+                    ? 'Проверить подключение'
+                    : db.lastSync
+                      ? 'Обновлено ' + timeStamp(db.lastSync)
+                      : remote
+                        ? 'Вход и обновление'
+                        : 'Подключить кабинет'}
+              </button>
             </div>
-            <button
-              type="button"
-              className="syncText"
-              onClick={() => {
-                setExpanded(false)
-                open({ type: 'sync' })
-              }}
-            >
-              {status?.running
-                ? 'Идёт загрузка…'
-                : status?.error
-                  ? 'Проверить подключение'
-                  : db.lastSync
-                    ? 'Обновлено ' + timeStamp(db.lastSync)
-                    : remote
-                      ? 'Вход и обновление'
-                      : 'Подключить кабинет'}
-            </button>
-          </div>
+          )}
           {!remote && (
             <div className="localInfo">
               <LockKeyhole size={14} />
@@ -242,7 +246,7 @@ function Sidebar() {
             </div>
           )}
         </div>
-        {remote && (
+        {signedIn && (
           <div className="remoteExit">
             <LogoutButton />
           </div>
@@ -596,7 +600,7 @@ function App() {
           <>
             <b>{loadError}</b>
             <Button onClick={reload}>Повторить</Button>
-            {remote && <LogoutButton />}
+            {signedIn && <LogoutButton />}
           </>
         ) : (
           <>
@@ -642,7 +646,7 @@ function App() {
         diary: Diary,
         report: Report,
         data: DataScreen,
-        ...(remote ? { invitro: InvitroLogin } : {}),
+        ...(remote && ownerAccess ? { invitro: InvitroLogin } : {}),
       } as Record<string, () => React.ReactNode>
     )[page] ?? Home
   return (

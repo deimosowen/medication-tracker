@@ -1,212 +1,262 @@
-import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
-import fs from 'node:fs'
+import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { authPage } from './auth-page.js'
+import { authPage, type FormKind, type PageOptions } from './auth-page.js'
+import {
+  createVerifier,
+  digest,
+  loginName,
+  match,
+  recoveryCode,
+  recoveryDigest,
+  suitable,
+} from './credentials.js'
+import type { Accounts, Principal } from './database.js'
 
-const cookieName = '__Host-medlog'
+export { createVerifier } from './credentials.js'
 const lifetime = 12 * 60 * 60
-const idle = 60 * 60_000
-const flags = 'Path=/; Secure; HttpOnly; SameSite=Strict'
-const verifierPattern = /^scrypt-v1\$([A-Za-z0-9_-]{22})\$([A-Za-z0-9_-]{43})$/
-function derive(password: string, salt: Buffer) {
-  return new Promise<Buffer>((resolve, reject) => {
-    scrypt(password, salt, 32, { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 }, (err, key) =>
-      err ? reject(err) : resolve(key),
-    )
-  })
-}
-function suitable(password: string) {
-  const n = Array.from(password).length
-  return n >= 15 && n <= 128 && !!password.trim()
-}
-export async function createVerifier(password: string) {
-  if (!suitable(password)) throw Error('Пароль должен содержать от 15 до 128 символов.')
-  const salt = randomBytes(16)
-  const key = await derive(password, salt)
-  return ['scrypt-v1', salt.toString('base64url'), key.toString('base64url')].join('$')
-}
-async function match(password: string, stored: string) {
-  const m = verifierPattern.exec(stored)
-  if (!m || Array.from(password).length > 128) return false
-  return timingSafeEqual(
-    await derive(password, Buffer.from(m[1], 'base64url')),
-    Buffer.from(m[2], 'base64url'),
-  )
-}
-
-async function parse(req: IncomingMessage) {
-  if (req.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') return null
-  let size = 0
-  const chunks: Buffer[] = []
-  for await (const chunk of req) {
-    size += chunk.length
-    if (size > 8192) return null
-    chunks.push(chunk)
-  }
-  const fields = new URLSearchParams(Buffer.concat(chunks).toString('utf8'))
-  return fields
-}
-function sessionId(req: IncomingMessage) {
-  return /(?:^|;\s*)__Host-medlog=([a-zA-Z0-9_-]{43})(?:;|$)/.exec(req.headers.cookie ?? '')?.[1] ?? ''
-}
-function deny(res: ServerResponse, status: number, error = 'Доступ закрыт') {
+const dummy =
+  'scrypt-v1$' + randomBytes(16).toString('base64url') + '$' + randomBytes(32).toString('base64url')
+const jsonError = (res: ServerResponse, status: number, error = 'Доступ закрыт') => {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
   res.end(JSON.stringify({ error }))
   return false
 }
-function redirect(res: ServerResponse, target: string, token = '') {
-  res.writeHead(303, {
-    Location: target,
-    'Set-Cookie': `${cookieName}=${token}; ${flags}; Max-Age=${token ? lifetime : 0}`,
-  })
-  res.end()
-  return false
+async function parse(req: IncomingMessage) {
+  if (req.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') return null
+  const chunks: Buffer[] = []
+  let length = 0
+  for await (const chunk of req) {
+    length += chunk.length
+    if (length > 8192) return null
+    chunks.push(chunk)
+  }
+  const form = new URLSearchParams(Buffer.concat(chunks).toString('utf8'))
+  if (new Set(form.keys()).size !== form.size) return null
+  return form
 }
-function page(
-  res: ServerResponse,
-  kind: 'login' | 'password',
-  status = 200,
-  message = '',
-  signedOut = false,
-) {
-  const nonce = randomBytes(18).toString('base64')
-  res.writeHead(status, {
-    'Content-Type': 'text/html; charset=utf-8',
-    'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
-  })
-  res.end(authPage(kind, message, nonce, signedOut))
-  return false
-}
-
-export function createAuth(origin: string, passwordFile: string) {
+type Limits = { until: number; attempts: number; registrations: number; pending: number }
+export function createAuth(origin: string, accounts: Accounts) {
   const base = new URL(origin)
-  if (base.protocol !== 'https:' || base.origin !== origin)
-    throw Error('Нужен канонический HTTPS-адрес журнала.')
-  const st = fs.lstatSync(passwordFile)
-  if (!st.isFile() || st.size > 256 || (process.platform !== 'win32' && (st.mode & 0o077) !== 0))
-    throw Error('Проверьте права на файл доступа.')
-  let verifier = fs.readFileSync(passwordFile, 'utf8').trim()
-  if (!verifierPattern.test(verifier)) throw Error('Не настроен пароль.')
-  const sessions = new Map<string, { until: number; last: number }>()
-  const failures = new Map<string, { count: number; until: number }>()
+  const local = base.protocol === 'http:' && base.hostname === '127.0.0.1'
+  if ((!local && base.protocol !== 'https:') || origin !== base.origin)
+    throw Error('Проверьте адрес журнала.')
+  const cookieName = local ? 'journal-local-' + base.port : '__Host-medlog'
+  const flags = 'Path=/; HttpOnly; SameSite=Strict' + (local ? '' : '; Secure')
+  const ipLimits = new Map<string, Limits>()
+  const requests = new WeakMap<IncomingMessage, Principal>()
+  const viewers = new Map<string, Principal>()
   let busy = 0
-  let total = 0
-  let reset = 0
-  function limited(res: ServerResponse, change: boolean) {
-    res.setHeader('Retry-After', '900')
-    return page(res, change ? 'password' : 'login', 429, 'Слишком много попыток. Попробуйте через 15 минут.')
+  const cookie = (req: IncomingMessage) => {
+    const values = (req.headers.cookie ?? '')
+      .split(';')
+      .map((x) => x.trim())
+      .filter((x) => x.startsWith(cookieName + '='))
+    const token = values.length === 1 ? values[0].slice(cookieName.length + 1) : ''
+    return /^[a-zA-Z0-9_-]{43}$/.test(token) ? digest(token) : ''
   }
-  function activeSession(req: IncomingMessage) {
-    const key = sessionId(req)
-    const s = sessions.get(key)
-    const now = Date.now()
-    if (
-      !s ||
-      s.until <= now ||
-      now - s.last >= idle ||
-      req.headers.host !== base.host ||
-      req.headers.origin !== origin
-    )
-      return null
-    return s
+  const redirect = (res: ServerResponse, to: string, token?: string) => {
+    const headers: Record<string, string> = { Location: to }
+    if (token !== undefined)
+      headers['Set-Cookie'] = `${cookieName}=${token}; ${flags}; Max-Age=${token ? lifetime : 0}`
+    res.writeHead(303, headers)
+    res.end()
+    return false
   }
-  const authorize = async (req: IncomingMessage, res: ServerResponse) => {
+  const page = (res: ServerResponse, kind: FormKind, status = 200, options: Partial<PageOptions> = {}) => {
+    const nonce = randomBytes(18).toString('base64')
+    res.writeHead(status, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+    })
+    res.end(authPage({ ...options, kind, nonce, local }))
+    return false
+  }
+  const allowedHost = (host?: string) => host === base.host || (local && host === 'localhost:' + base.port)
+  const activeSession = (req: IncomingMessage) => {
+    if (local || req.headers.host !== base.host || req.headers.origin !== origin) return null
+    const active = viewers.get(cookie(req))
+    return active && active.expires > Date.now() ? active : null
+  }
+  function forget(id: string) {
+    for (const [hash, who] of viewers) if (who.id === id) viewers.delete(hash)
+  }
+  async function authorize(req: IncomingMessage, res: ServerResponse) {
     res.setHeader('Cache-Control', 'private, no-store, max-age=0')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('X-Frame-Options', 'DENY')
     res.setHeader('Referrer-Policy', 'same-origin')
     res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
-    if (req.headers.host !== base.host || !req.url?.startsWith('/') || req.url.startsWith('//'))
-      return deny(res, 403)
+    if (!allowedHost(req.headers.host) || !req.url?.startsWith('/') || req.url.startsWith('//'))
+      return jsonError(res, 403)
+    const expected = local ? 'http://' + req.headers.host : origin
     const post = req.method === 'POST'
-    if (req.method !== 'GET' && !post) return deny(res, 405)
-    if ((post || req.headers.origin !== undefined) && req.headers.origin !== origin) return deny(res, 403)
-    const url = new URL(req.url, origin)
-    if (url.origin !== origin) return deny(res, 403)
+    if (req.method !== 'GET' && !post) return jsonError(res, 405)
+    if ((post || req.headers.origin !== undefined) && req.headers.origin !== expected)
+      return jsonError(res, 403)
+    const url = new URL(req.url, expected)
+    if (url.origin !== expected) return jsonError(res, 403)
     const path = url.pathname
-    const id = sessionId(req)
+    const key = cookie(req)
     const now = Date.now()
-    for (const [key, s] of sessions) if (s.until <= now || now - s.last >= idle) sessions.delete(key)
-    const session = sessions.get(id)
-    const change = path === '/auth/password'
+    for (const [k, s] of viewers) if (s.expires <= now) viewers.delete(k)
+    const authRoute = path.startsWith('/auth/')
+    const identity = key
+      ? await accounts.session(
+          key,
+          path !== '/api/sync' && !path.startsWith('/assets/') && !path.startsWith('/fonts/'),
+        )
+      : null
+    const user = identity ? { ...identity, digest: key } : null
+    if (!user && key) viewers.delete(key)
     if (post && path === '/auth/logout') {
-      sessions.delete(id)
-      return redirect(res, '/?exit')
+      if (user && (await parse(req))?.get('context') !== user.context)
+        return jsonError(res, 409, 'Сеанс изменился. Откройте журнал заново.')
+      if (key) await accounts.end(key)
+      viewers.delete(key)
+      return redirect(res, '/?exit', '')
     }
-    if (post && (path === '/auth/login' || change)) {
-      if (change && !session) return deny(res, 401, 'Войдите снова.')
-      // Единственный вход для удалённой версии — unix-сокет. Nginx перезаписывает X-Real-IP.
-      const client = String(req.headers['x-real-ip'] ?? req.socket.remoteAddress ?? 'local')
-      if (now >= reset) {
-        total = 0
-        reset = now + 15 * 60_000
+    const route = authRoute ? path.slice(6) : ''
+    const profileAction = route === 'password' || route === 'rename' || route === 'recovery'
+    const publicAction = route === 'login' || route === 'register' || route === 'recover'
+    if (authRoute && !profileAction && !publicAction) return jsonError(res, 404)
+    if (publicAction && user) return redirect(res, '/')
+    if (profileAction && !user) return post ? jsonError(res, 401, 'Войдите снова.') : redirect(res, '/')
+    if (!post && publicAction) return page(res, route)
+    if (!post && profileAction)
+      return page(res, route, 200, { context: user!.context, login: route === 'rename' ? user!.login : '' })
+    if (post && (publicAction || profileAction)) {
+      const kind = route as FormKind
+      const address = local
+        ? (req.socket.remoteAddress ?? 'local')
+        : String(req.headers['x-real-ip'] ?? 'proxy')
+      for (const [k, lim] of ipLimits) if (lim.until <= now) ipLimits.delete(k)
+      const limit = () => {
+        res.setHeader('Retry-After', '900')
+        return page(res, kind, 429, {
+          message: 'Слишком много попыток. Попробуйте через 15 минут.',
+          context: user?.context,
+        })
       }
-      for (const [key, f] of failures) if (f.until <= now) failures.delete(key)
-      if ((failures.get(client)?.count ?? 0) >= 6 || total >= 48 || busy >= 2) return limited(res, change)
+      const blocked = (v?: Limits) =>
+        !!v && (v.attempts >= 6 || (route === 'register' && v.registrations + v.pending >= 5))
+      if (blocked(ipLimits.get(address))) return limit()
       const form = await parse(req)
-      if (!form || !form.has('password')) return deny(res, 400, 'Проверьте поля формы.')
-      if ((failures.get(client)?.count ?? 0) >= 6 || total >= 48 || busy >= 2) return limited(res, change)
+      if (!form) return jsonError(res, 400, 'Проверьте поля формы.')
+      if (profileAction && form.get('context') !== user!.context)
+        return jsonError(res, 409, 'Сеанс изменился. Откройте настройки заново.')
+      const attempts = ipLimits.get(address) ?? {
+        attempts: 0,
+        registrations: 0,
+        pending: 0,
+        until: now + 15 * 60_000,
+      }
+      if (blocked(attempts) || (!ipLimits.has(address) && ipLimits.size >= 15000)) return limit()
+      if (busy >= 2) {
+        res.setHeader('Retry-After', '3')
+        return page(res, kind, 503, {
+          message: 'Сейчас выполняется несколько входов. Повторите через пару секунд.',
+          context: user?.context,
+        })
+      }
+      ipLimits.set(address, attempts)
+      const issuedLogin = form.get('login') ?? ''
+      const login = loginName(issuedLogin)
+      const current = form.get('current') ?? ''
+      const password = form.get('password') ?? ''
+      const error = (message: string, status = 400, failed = false) => {
+        if (failed) attempts.attempts++
+        return page(res, kind, status, { message, login: issuedLogin.slice(0, 254), context: user?.context })
+      }
+      const invalid = 'Неверный логин или пароль.'
+      const invalidRecovery = 'Проверьте логин и резервный код.'
+      const taken = 'Этот логин недоступен. Выберите другой.'
+      if (route === 'register' || route === 'rename') {
+        if (!login) return error('Проверьте формат логина или адрес почты.')
+        if (login === 'owner' && !user?.owner) return error(taken)
+      }
+      if (route === 'register' || route === 'password' || route === 'recover') {
+        if (!suitable(password)) return error('Пароль должен содержать от 15 до 128 символов.')
+        if (password !== form.get('confirm')) return error('Пароли не совпадают.')
+      }
+      if (route === 'register') attempts.pending++
       busy++
-      const before = verifier
       try {
-        const password = form.get('password')!
-        const current = change ? (form.get('current') ?? '') : password
-        if (!(await match(current, before)) || before !== verifier) {
-          const f = failures.get(client) ?? { count: 0, until: now + 15 * 60_000 }
-          f.count++
-          failures.set(client, f)
-          total++
-          return page(
-            res,
-            change ? 'password' : 'login',
-            401,
-            change ? 'Текущий пароль не подходит.' : 'Пароль не подходит. Попробуйте ещё раз.',
-          )
+        if (route === 'recover') {
+          const code = form.get('code')?.trim() ?? ''
+          if (!login || !/^[a-zA-Z0-9_-]{32}$/.test(code)) return error(invalidRecovery, 400, true)
+          const id = await accounts.recover(login, recoveryDigest(code), await createVerifier(password))
+          if (!id) return error(invalidRecovery, 400, true)
+          forget(id)
+
+          return redirect(res, '/?changed', '')
         }
-        failures.delete(client)
-        if (change) {
-          if (password !== form.get('confirm')) return page(res, 'password', 400, 'Пароли не совпадают.')
-          if (!suitable(password) || current === password)
-            return page(res, 'password', 400, 'Выберите другой пароль длиной от 15 до 128 символов.')
-          const updated = await createVerifier(password)
-          if (before !== verifier || !sessions.has(id)) return deny(res, 401, 'Войдите снова.')
-          const temp = passwordFile + '.' + randomBytes(12).toString('hex')
-          try {
-            fs.writeFileSync(temp, updated, { flag: 'wx', mode: 0o600, flush: true })
-            fs.renameSync(temp, passwordFile)
-          } finally {
-            fs.rmSync(temp, { force: true })
-          }
-          verifier = updated
-          sessions.clear()
-          return redirect(res, '/?changed')
+        if (profileAction && user) {
+          const found = await accounts.credentials(user.login)
+          if (!found || found.id !== user.id || !(await match(current, found.verifier)))
+            return error('Текущий пароль не подходит.', 401, true)
+          if (route === 'password' && password === current) return error('Выберите другой пароль.')
+          if (route === 'rename' && login === user.login) return error('Введите новый логин.')
+          const code = route === 'recovery' ? recoveryCode() : ''
+          const field = route === 'rename' ? 'login' : route === 'password' ? 'password' : 'recovery'
+          const replacement =
+            field === 'login'
+              ? login
+              : field === 'password'
+                ? await createVerifier(password)
+                : recoveryDigest(code)
+          if (!(await accounts.edit(key, found.verifier, field, replacement)))
+            return error(field === 'login' ? taken : 'Сеанс изменился. Войдите заново.', 409)
+
+          if (field === 'recovery') return page(res, 'issued', 200, { code })
+          forget(found.id)
+          return redirect(res, field === 'login' ? '/?renamed' : '/?changed', '')
         }
-        sessions.delete(id)
-        if (sessions.size >= 16) sessions.delete(sessions.keys().next().value!)
-        const key = randomBytes(32).toString('base64url')
-        sessions.set(key, { until: now + lifetime * 1000, last: now })
-        return redirect(res, '/', key)
+        let id: string, verifier: string
+        if (route === 'register') {
+          verifier = await createVerifier(password)
+          const created = await accounts.register(login, verifier)
+          if (!created) return error(taken, 409, true)
+          attempts.registrations++
+          id = created
+        } else {
+          const found = login ? await accounts.credentials(login) : null
+          const correct = await match(password, found?.verifier ?? dummy)
+          if (!found || !correct) return error(invalid, 401, true)
+          id = found.id
+          verifier = found.verifier
+        }
+        const token = randomBytes(32).toString('base64url')
+        if (!(await accounts.start(id, verifier, digest(token)))) return error(invalid, 401, true)
+
+        return redirect(res, route === 'register' ? '/#/profile' : '/', token)
       } finally {
         busy--
+        if (route === 'register') attempts.pending--
       }
     }
-    if (!session) {
-      if (!post && (path === '/' || path === '/auth/login' || path === '/index.html' || change)) {
+    if (!user) {
+      if (!post && (path === '/' || path === '/index.html')) {
         const changed = url.searchParams.has('changed')
-        return page(
-          res,
-          'login',
-          200,
-          changed ? 'Пароль изменён. Войдите с новым паролем.' : '',
-          changed || url.searchParams.has('exit'),
-        )
+        const renamed = url.searchParams.has('renamed')
+        return page(res, 'login', 200, {
+          message: changed
+            ? 'Пароль изменён. Войдите с новым паролем.'
+            : renamed
+              ? 'Логин изменён. Войдите с новым логином.'
+              : '',
+          success: true,
+          signedOut: changed || renamed || url.searchParams.has('exit'),
+        })
       }
-      return deny(res, 401, 'Войдите в журнал.')
+      return jsonError(res, 401, 'Войдите в журнал.')
     }
-    if (path !== '/api/sync') session.last = now
-    if (change) return page(res, 'password')
-    if (path.startsWith('/auth/')) return deny(res, 404)
+    if (!local && user.owner) {
+      const same = viewers.get(key)
+      if (same) Object.assign(same, user)
+      else viewers.set(key, user)
+    }
+    requests.set(req, user)
     return true
   }
-  return Object.assign(authorize, { activeSession })
+  return Object.assign(authorize, { activeSession, user: (req: IncomingMessage) => requests.get(req) })
 }

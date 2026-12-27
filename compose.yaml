@@ -1,19 +1,80 @@
 name: medication-tracker
+x-app: &app
+  image: medication-tracker-journal:latest
+  pull_policy: never
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  init: true
+  mem_limit: 768m
+  pids_limit: 96
 services:
+  db:
+    image: postgres:17-alpine
+    network_mode: none
+    restart: unless-stopped
+    mem_limit: 512m
+    shm_size: 128m
+    entrypoint: ["/bin/sh", "/opt/pg-start.sh"]
+    command: ["postgres", "-c", "listen_addresses=", "-c", "max_connections=30", "-c", "shared_buffers=64MB", "-c", "log_min_error_statement=panic", "-c", "log_parameter_max_length_on_error=0"]
+    environment:
+      POSTGRES_DB: journal
+      POSTGRES_PASSWORD_FILE: /run/db-admin/key
+      POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
+      APP_UID: "1000"
+      APP_GID: "1000"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - pg-socket:/var/run/postgresql
+      - db-admin:/run/db-admin
+      - db-access:/run/db-access
+      - ./deploy/pg-start.sh:/opt/pg-start.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(cat /proc/1/comm)\" = postgres && pg_isready -q -h /var/run/postgresql -U postgres -d journal"]
+      interval: 5s
+      timeout: 4s
+      start_period: 30s
+      retries: 10
+  migrate:
+    <<: *app
+    command: ["node", "build/server/migrate.js"]
+    network_mode: none
+    healthcheck:
+      disable: true
+    environment:
+      TZ: ${TZ:-UTC}
+      JOURNAL_PG_SOCKET: /var/run/postgresql
+    volumes:
+      - pg-socket:/var/run/postgresql:ro
+      - db-admin:/run/db-admin:ro
+      - db-access:/run/db-access:ro
+      - ./data/store:/legacy:ro
+      - ./data/access:/bootstrap
+    depends_on:
+      db:
+        condition: service_healthy
   journal:
+    <<: *app
     build: .
     environment:
       TZ: ${TZ:-UTC}
+      JOURNAL_PG_SOCKET: /var/run/postgresql
+      BRIDGE_DIR: /bridge
     ports:
       - "127.0.0.1:4318:4318"
     volumes:
-      - ./data/store:/records
+      - pg-socket:/var/run/postgresql:ro
+      - db-access:/run/db-access:ro
       - ./data/bridge:/bridge
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     restart: unless-stopped
-    read_only: true
-    tmpfs:
-      - /tmp:size=64m
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
-    init: true
+volumes:
+  pg-data:
+  pg-socket:
+  db-admin:
+  db-access:

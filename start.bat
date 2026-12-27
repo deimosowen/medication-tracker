@@ -2,13 +2,13 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo Запуск «MedLog»...
-docker compose up -d --wait
+docker compose up -d --build --wait
 if errorlevel 1 (
-  echo Запустите Docker Desktop. Для работы без Docker есть start-local.bat.
+  echo Проверьте Docker Desktop и состояние службы PostgreSQL.
   pause
   exit /b 1
 )
-if not exist "node_modules\playwright-core\package.json" (
+if not exist "node_modules\pg\package.json" (
   call npm ci --no-audit --no-fund
   if errorlevel 1 goto nohelper
 )

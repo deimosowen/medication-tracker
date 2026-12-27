@@ -42,6 +42,8 @@ import {
   message,
   numeric,
   remote,
+  ownerAccess,
+  signedIn,
   timeStamp,
   useApp,
   useConfirm,
@@ -288,9 +290,7 @@ export function DataScreen() {
       confirm(
         'Восстановить из копии?',
         `В копии ${body.entries.length} записей о приёмах и ${body.labs.length} результатов. ` +
-          (remote
-            ? 'Данные из файла полностью заменят записи в этом журнале. Перед заменой приложение сохранит резервную копию.'
-            : 'Данные из файла полностью заменят записи в этом журнале. Текущие данные сохранятся в data/store/backups.'),
+          'Данные из файла полностью заменят записи в вашем журнале. Перед заменой приложение сохранит резервную копию.',
         async () => {
           const data = await api<Db>('restore', { body, rev: db.rev })
           accept(data, 'Копия восстановлена')
@@ -312,7 +312,7 @@ export function DataScreen() {
             : 'Загрузка, резервные копии и хранение на компьютере'
         }
       >
-        {remote && (
+        {signedIn && (
           <a className="btn secondary" href="/auth/password">
             <LockKeyhole size={17} />
             Сменить пароль
@@ -405,21 +405,30 @@ export function DataScreen() {
               <ShieldCheck size={22} />
             </span>
             <div>
-              <h2>ИНВИТРО</h2>
+              <h2>{ownerAccess ? 'ИНВИТРО' : 'Анализы из PDF'}</h2>
               <small>
-                {db.labs.filter((l) => l.origin === 'invitro').length} результатов · {timeStamp(db.lastSync)}
+                {ownerAccess ? (
+                  <>
+                    {db.labs.filter((l) => l.origin === 'invitro').length} результатов ·{' '}
+                    {timeStamp(db.lastSync)}
+                  </>
+                ) : (
+                  'Проверьте распознанные значения перед сохранением.'
+                )}
               </small>
             </div>
           </div>
-          <div className="actions">
-            {remote && <InvitroLoginButton />}
-            <Button onClick={() => void sync()}>
-              {remote && status?.running ? 'Идёт загрузка…' : 'Обновить из кабинета'}
-              <ArrowUpRight size={16} />
-            </Button>
-          </div>
+          {ownerAccess && (
+            <div className="actions">
+              {remote && <InvitroLoginButton />}
+              <Button onClick={() => void sync()}>
+                {remote && status?.running ? 'Идёт загрузка…' : 'Обновить из кабинета'}
+                <ArrowUpRight size={16} />
+              </Button>
+            </div>
+          )}
         </div>
-        {!remote && (
+        {ownerAccess && !remote && (
           <p className="desc">
             Обновление запускается по кнопке. Вход сохраняется в отдельном профиле браузера на этом ПК.{' '}
             {status?.docker
@@ -459,17 +468,11 @@ export function DataScreen() {
           В копию JSON входят журнал, остатки, справочник, результаты и заметки. Профиль входа в неё не
           входит. Файл содержит личные данные в открытом виде.
         </p>
-        {!remote && (
-          <>
-            <div className="filePath">
-              <LockKeyhole size={15} />
-              База · data/store/journal.json
-            </div>
-            <div className="filePath">
-              <ArchiveRestore size={15} />
-              Копии перед изменениями · data/store/backups
-            </div>
-          </>
+        {signedIn && (
+          <p className="desc">
+            Восстановление затронет только ваш журнал. Контакты и настройки главного экрана останутся
+            прежними.
+          </p>
         )}
       </section>
     </>

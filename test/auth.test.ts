@@ -6,6 +6,7 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
+import type { Accounts } from '../server/database.js'
 import { createAuth, createVerifier } from '../server/auth.js'
 
 const host = 'medlog.example.test'
@@ -29,7 +30,46 @@ async function fixture(t: TestContext) {
   const verifier = await createVerifier(password)
   assert.ok(verifier && !verifier.includes(password))
   fs.writeFileSync(file, verifier, { flag: 'wx', mode: 0o600 })
-  let auth = createAuth(origin, file)
+  const sessions = new Set<string>()
+  const read = () => fs.readFileSync(file, 'utf8')
+  const accounts: Accounts = {
+    async credentials(name) {
+      return name === 'demo' ? { id: 'one', verifier: read() } : null
+    },
+    async register() {
+      return null
+    },
+    async start(id, expected, key) {
+      if (id !== 'one' || expected !== read()) return false
+      sessions.add(key)
+      return true
+    },
+    async session(key) {
+      return sessions.has(key)
+        ? {
+            id: 'one',
+            login: 'demo',
+            owner: true,
+            context: 'test-context',
+            recovery: false,
+            expires: Date.now() + 60000,
+          }
+        : null
+    },
+    async end(key) {
+      sessions.delete(key)
+    },
+    async edit(key, expected, field, value) {
+      if (!sessions.has(key) || field !== 'password' || expected !== read()) return false
+      fs.writeFileSync(file, value)
+      sessions.clear()
+      return true
+    },
+    async recover() {
+      return null
+    },
+  }
+  let auth = createAuth(origin, accounts)
   const server = http.createServer((req, res) => {
     void auth(req, res).then(
       (allowed) => {
@@ -47,7 +87,12 @@ async function fixture(t: TestContext) {
   const port = address.port
 
   function send(route: string, opts: Options = {}): Promise<Reply> {
-    const body = opts.form && new URLSearchParams(opts.form).toString()
+    const body =
+      opts.form &&
+      new URLSearchParams({
+        ...(route === '/auth/login' ? { login: 'demo' } : { context: 'test-context' }),
+        ...opts.form,
+      }).toString()
     const headers: Record<string, string> = { Host: opts.host ?? host }
     if (opts.origin !== null) headers.Origin = opts.origin ?? origin
     if (opts.cookie) headers.Cookie = opts.cookie
@@ -103,7 +148,7 @@ async function fixture(t: TestContext) {
     return cookie.split(';')[0]
   }
   const restart = () => {
-    auth = createAuth(origin, file)
+    auth = createAuth(origin, accounts)
   }
   return { send, login, password, file, restart }
 }

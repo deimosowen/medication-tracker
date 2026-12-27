@@ -1,12 +1,12 @@
 # MedLog
 
-A self-hosted medication journal for one person. Open today's schedule, record a dose and see what remains in each package. Lab results and daily notes share the same calendar.
+A self-hosted medication journal with separate accounts and a PostgreSQL database. Open today's schedule, record a dose and see what remains in each package. Lab results and daily notes share the same calendar.
 
 [Quick start](#quick-start) · [First entry](#first-entry) · [Imports and backups](docs/data-and-integrations.md) · [Deployment](docs/deployment.md) · [Security](SECURITY.md)
 
 [![MedLog on desktop and a seven-day calendar on a phone](docs/images/medlog.png)](docs/images/medlog.png)
 
-MedLog starts with an empty journal. All examples shown here use fictional data. The interface and spreadsheet labels are in Russian. Documentation is in English.
+Anyone can register. Every new member starts with an empty journal. All examples shown here use fictional data. The interface and spreadsheet labels are in Russian. Documentation is in English.
 
 ## Everyday use
 
@@ -31,31 +31,21 @@ The optional total testosterone card follows the current time on your device. It
 
 ## Quick start
 
-### Docker Compose
-
-Run these commands from the repository root with Docker running.
+Use Docker Compose with a recent Docker Engine or Docker Desktop. On Linux, create `data/store`, `data/access` and `data/bridge` first. The app runs as UID 1000 and needs read access to the first directory and write access to the other two. Keep all three private. The default time zone is UTC. Set `TZ` before starting if needed.
 
 ```sh
 docker compose up --build -d --wait
 ```
 
-Open [MedLog on this computer](http://127.0.0.1:4318/). To stop it, run `docker compose down`. The journal and local backups stay under `data/store/`. The container runs as a non-root user. On Linux, ensure that user can write to `data/store/` and `data/bridge/` before the first launch. Set `TZ` to your time zone if it differs from the Compose default of UTC.
+Open [MedLog on this computer](http://127.0.0.1:4318/). PostgreSQL runs in its own container with a persistent Docker volume. The web service binds to loopback. Use `docker compose stop` to stop both services. Keep the volumes when updating.
 
-**Local mode has no sign-in screen.** Keep it on a trusted computer and bound to the loopback address. For a hosted instance, read the [deployment notes](docs/deployment.md) before configuring any network access.
+### First sign-in
 
-### Node.js
+- **Owner** — On a fresh installation, open [Set a password](http://127.0.0.1:4318/auth/recover). Enter `owner`, the one-time code from `data/access/owner-code.txt` and a new password. After sign-in, save a new recovery code in the profile. A migrated owner may have a different login. See [migration details](docs/data-and-integrations.md).
+- **Members** — Select **Регистрация** (Register). Choose a username or email address and a password of 15 to 128 characters. Email addresses serve as identifiers. The app sends no verification or reset emails.
+- **Recovery** — In **Профиль** (Profile), generate a single-use recovery code and keep it in your password manager. Resetting or changing the password revokes all sessions and invalidates the previous code.
 
-Use Node.js 22 LTS and npm. The minimum supported Node.js version is 20.19.
-
-```sh
-npm ci
-npm run build
-npm start
-```
-
-Use the same [local address](http://127.0.0.1:4318/). Stop the service with Ctrl+C. Run only one instance for each data directory.
-
-On Windows, `start-local.bat` starts the Node.js version. With Docker Desktop installed, `start.bat` also starts the optional desktop helper for browser imports and local data-quality checks. The core journal works without a lab account or a language model.
+On Windows, `start.bat` starts the same stack and launches the optional desktop helper when Node.js and npm are installed. For a public installation use the [HTTPS deployment guide](docs/deployment.md).
 
 ## First entry
 
@@ -66,7 +56,7 @@ On Windows, `start-local.bat` starts the Node.js version. With Docker Desktop in
 
 ## Data and reports
 
-Enter lab results manually, review a text-based PDF import or connect an INVITRO account. The diary supports notes, blood pressure, pulse and weight. Filter a report by date, print it or export it as a CSV file. See [Data and integrations](docs/data-and-integrations.md) for spreadsheet layouts, optional services and backup formats.
+Everyone can enter lab results manually or review a text-based PDF import. Only the installation owner can connect the optional INVITRO account. The diary supports notes, blood pressure, pulse and weight. Filter a report by date, print it or export it as a CSV file. See [Data and integrations](docs/data-and-integrations.md) for spreadsheet layouts, optional services and backup formats.
 
 ## Development
 
@@ -75,16 +65,17 @@ npm ci
 npm run build
 npm test
 npm run test:ui
+npm run test:postgres
 ```
 
-The browser suite uses an isolated test journal and synthetic records. It expects Edge on Windows. On Linux or macOS, install Chromium with `npx playwright install chromium` first. The test service uses port 45491.
+Use Node.js 22 and npm for development. The browser suite uses an isolated test journal and synthetic records. It expects Edge on Windows. On Linux or macOS, install Chromium with `npx playwright install chromium` first. The test service uses port 45491. The PostgreSQL test builds a disposable Compose stack on port 45493, checks two member journals and the owner, verifies row policies and restores a database dump. It removes its own test containers and volumes when finished.
 
 | Directory | Contents |
 | --- | --- |
 | [src](src/) | React views, forms, charts, and responsive layouts |
 | [shared](shared/) | Data validation, inventory accounting, scheduling, and analysis |
-| [server](server/) | Node.js API, file storage, authentication, and import workers |
+| [server](server/) | Node.js API, PostgreSQL, authentication, and import workers |
 | [test](test/) | Unit tests and Playwright workflows |
-| [deploy](deploy/) | Example configuration for a password-protected installation |
+| [deploy](deploy/) | Hosted configuration and backup checks |
 
 Golos Text is bundled under the [SIL Open Font License](public/fonts/OFL.txt).

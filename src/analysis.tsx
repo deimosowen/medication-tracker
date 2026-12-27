@@ -53,6 +53,7 @@ import {
   cx,
   fmt,
   remote,
+  ownerAccess,
   timeStamp,
   useApp,
   useConfirm,
@@ -169,9 +170,17 @@ export function LatestLabs({ selected, onSelect }: { selected: string[] | null; 
       ) : (
         <div className="miniEmpty">
           <FlaskConical size={24} />
-          <p>Добавьте результаты из ИНВИТРО или введите их вручную, чтобы следить за динамикой.</p>
+          <p>
+            {ownerAccess
+              ? 'Добавьте результаты из ИНВИТРО или введите их вручную, чтобы следить за динамикой.'
+              : 'Загрузите бланк PDF или введите результат вручную, чтобы следить за динамикой.'}
+          </p>
           <div className="actions">
-            <Button onClick={() => void sync()}>Загрузить из ИНВИТРО</Button>
+            {ownerAccess ? (
+              <Button onClick={() => void sync()}>Загрузить из ИНВИТРО</Button>
+            ) : (
+              <Button onClick={() => open({ type: 'pdf' })}>Загрузить PDF</Button>
+            )}
             <button type="button" className="link" onClick={() => open({ type: 'lab' })}>
               Вручную
             </button>
@@ -236,15 +245,17 @@ function LabActions({ date }: { date?: string }) {
         <Plus size={16} />
         Вручную
       </Button>
-      <Button onClick={() => open({ type: 'pdf' })}>
+      <Button variant={ownerAccess ? 'secondary' : 'primary'} onClick={() => open({ type: 'pdf' })}>
         <FileUp size={17} />
         Из PDF
       </Button>
-      {remote && <InvitroLoginButton />}
-      <Button variant="primary" onClick={() => void sync()}>
-        <RefreshCw size={17} className={status?.running ? 'spin' : ''} />
-        {status?.running ? 'Загрузка' : 'Обновить из ИНВИТРО'}
-      </Button>
+      {ownerAccess && remote && <InvitroLoginButton />}
+      {ownerAccess && (
+        <Button variant="primary" onClick={() => void sync()}>
+          <RefreshCw size={17} className={status?.running ? 'spin' : ''} />
+          {status?.running ? 'Загрузка' : 'Обновить из ИНВИТРО'}
+        </Button>
+      )}
     </>
   )
 }
@@ -287,15 +298,17 @@ function LabList() {
           ]}
         />
         <LinkButton onClick={() => nav('insights')}>Аналитика приёмов</LinkButton>
-        <button type="button" className="link subtle" onClick={() => open({ type: 'sync' })}>
-          <Clock3 size={15} />
-          ИНВИТРО ·{' '}
-          {remote && status?.running
-            ? 'Идёт загрузка…'
-            : remote && status?.error
-              ? 'Проверить подключение'
-              : timeStamp(db.lastSync)}
-        </button>
+        {ownerAccess && (
+          <button type="button" className="link subtle" onClick={() => open({ type: 'sync' })}>
+            <Clock3 size={15} />
+            ИНВИТРО ·{' '}
+            {remote && status?.running
+              ? 'Идёт загрузка…'
+              : remote && status?.error
+                ? 'Проверить подключение'
+                : timeStamp(db.lastSync)}
+          </button>
+        )}
       </div>
       <section className="panel labList">
         <div className="calTools">

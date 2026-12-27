@@ -77,6 +77,7 @@ import {
   useApp,
   useConfirm,
   type ModalState,
+  browserKey,
 } from './core'
 
 const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
@@ -261,7 +262,7 @@ export function Calendar() {
   const [filter, setFilter] = useState(''),
     [mode, setMode] = useState<'grid' | 'list' | 'week'>(() => {
       try {
-        const view = localStorage.getItem('calendar-view-v1')
+        const view = localStorage.getItem(browserKey('calendar-view-v1'))
         return view === 'week' || view === 'list' ? view : 'grid'
       } catch {
         return 'grid'
@@ -388,7 +389,7 @@ export function Calendar() {
               onValue={(value) => {
                 setMode(value)
                 try {
-                  localStorage.setItem('calendar-view-v1', value)
+                  localStorage.setItem(browserKey('calendar-view-v1'), value)
                 } catch {
                   /* Private browsing can block storage. */
                 }

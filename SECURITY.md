@@ -1,13 +1,16 @@
 # Security and privacy
 
-MedLog is designed for a single owner. Treat the journal, profile, overview settings, exported reports, browser profiles, and backups as sensitive. Anyone signed into the same installation can see and edit the same profile. The optional email and phone fields are stored locally by the application and are never used to send messages or reset a password.
+Open registration creates a private journal for each account. Only the installation owner can use the shared laboratory connection and the optional desktop helper. The owner has no cross-account viewing function. Administrators with Docker or database access can read stored data and backups.
 
-- Local mode trusts the computer and has no password prompt. Keep the published Docker port bound to `127.0.0.1`. Anyone with access to the same machine may be able to use it.
-- Restrict the data directory to the account running the application. Journal files and exports contain readable data. Store backups separately, encrypt them, and test recovery using a disposable copy.
-- Use [hosted mode](docs/deployment.md) for access over a network. Keep the reverse proxy and browser worker isolated. Hosted mode uses a single password. Consider an additional identity check before allowing remote access.
-- Signing out of MedLog ends the current journal session. The optional lab browser retains its own session for later updates. Revoke that session with the provider before retiring an installation.
-- Never commit exports, session files, private keys, password verifiers, production settings, or screenshots of personal records. Check the staged file list before every push.
+## Access controls
+
+- The API derives account identity from the server session. Database row policies restrict documents and snapshots. Separate non-admin roles handle sign-in and document operations. The migration process alone receives the database administrator key.
+- Passwords are stored as salted scrypt verifiers. Sessions use opaque HttpOnly, SameSite cookies and expire after 12 hours or one hour of inactivity. Hosted mode requires HTTPS and Secure cookies. Logins, registration, API requests and large imports have rate limits.
+- Generate a recovery code in the profile. A new code invalidates its predecessor. Store it separately. The app does not verify addresses or send password resets by email.
+- Use the loopback binding on a trusted machine. For a [hosted installation](docs/deployment.md), configure a trusted HTTPS proxy, a fixed origin and the real client address. Restrict resource use and monitor disk usage before opening registration to the internet.
+- Protect Docker volumes, original records, activation codes, backups, logs, reports and browser profiles. Use encrypted storage and restricted operating system permissions. Database contents and exported files are readable by anyone who has the necessary file or database access.
+- Keep production configuration and personal records outside the repository. The build context includes an explicit list of application sources. Never put private material inside those source directories.
 
 ## Reporting a concern
 
-Contact the repository owner privately. Include the affected version, what you expected, and a description using synthetic data. Omit health records, account identifiers, passwords, cookies, recovery codes, and access tokens.
+Contact the repository owner privately. Include the affected version, what you expected and a description using synthetic data. Remove credentials, logins, medical records, cookies and identifying screenshots before sharing anything.

@@ -575,6 +575,31 @@
 .profileActions .btn.primary {
   min-width: 145px;
 }
+.accountPanel {
+  margin-bottom: 18px;
+}
+.accountPanel a {
+  color: inherit;
+  text-decoration: none;
+}
+.accountPanel > small {
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.accountId {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0 4px;
+  justify-content: space-between;
+}
+.accountId strong {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.accountId span {
+  color: var(--muted);
+}
 .profileSide {
   min-width: 0;
 }
@@ -582,7 +607,7 @@
   font-size: 19px;
   margin: 0 0 9px;
 }
-.profileShortcuts button {
+.profileShortcuts :is(button, a) {
   display: flex;
   gap: 13px;
   align-items: center;
@@ -591,29 +616,29 @@
   padding: 16px 0;
   min-height: 65px;
 }
-.profileShortcuts button + button {
+.profileShortcuts :is(button, a) + :is(button, a) {
   border-top: 1px solid var(--line);
 }
-.profileShortcuts button:last-child {
+.profileShortcuts :is(button, a):last-child {
   padding-bottom: 2px;
 }
-.profileShortcuts button > span {
+.profileShortcuts :is(button, a) > span {
   flex: 1;
   font-weight: 550;
   color: var(--ink);
 }
-.profileShortcuts button > span small {
+.profileShortcuts :is(button, a) > span small {
   font-size: 12.5px;
   font-weight: 400;
   margin-top: 2px;
 }
-.profileShortcuts button:hover > span {
+.profileShortcuts :is(button, a):hover > span {
   color: var(--main-ink);
 }
-.profileShortcuts button svg:first-child {
+.profileShortcuts :is(button, a) svg:first-child {
   color: var(--main);
 }
-.profileShortcuts button svg:last-child {
+.profileShortcuts :is(button, a) svg:last-child {
   color: var(--dim);
 }
 .profilePrivacy h3 {
@@ -646,7 +671,7 @@
   .profileFields {
     gap: 14px;
   }
-  .profileGrid .profileShortcuts button {
+  .profileGrid .profileShortcuts :is(button, a) {
     gap: 8px;
   }
 }

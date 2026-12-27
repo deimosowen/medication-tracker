@@ -14,7 +14,7 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import type RFB from '@novnc/novnc'
-import { api, Button, Head, IconButton, message, useApp } from './core'
+import { api, Button, Head, IconButton, message, sessionContext, useApp } from './core'
 import './invitro.css'
 
 type State = 'idle' | 'starting' | 'ready' | 'complete' | 'error'
@@ -25,7 +25,7 @@ function request(action: 'open' | 'status' | 'close') {
 function closeWindow() {
   void fetch('/api/invitro/close', {
     method: 'POST',
-    headers: { 'X-Medlog': 'local' },
+    headers: { 'X-Medlog': 'local', 'X-Journal-Context': sessionContext },
     keepalive: true,
   }).catch(() => {})
 }
@@ -190,8 +190,8 @@ export function InvitroLogin() {
                   лаборатории и перейдите в «Динамика результатов».
                 </p>
                 <p>
-                  На вход есть 15 минут. После подтверждения окно закроется, а сайт «MedLog» сохранит
-                  сеанс ИНВИТРО для следующих обновлений.
+                  На вход есть 15 минут. После подтверждения окно закроется, а сайт «MedLog» сохранит сеанс
+                  ИНВИТРО для следующих обновлений.
                 </p>
               </>
             )}

@@ -28,7 +28,19 @@ import {
   type Preferences,
 } from '../shared/testosterone'
 import { factLabels, type QualityFact } from '../shared/quality'
-import { Button, CheckField, Empty, Head, IconButton, Hint, api, message, remote, useApp } from './core'
+import {
+  Button,
+  CheckField,
+  Empty,
+  Head,
+  IconButton,
+  Hint,
+  api,
+  message,
+  remote,
+  ownerAccess,
+  useApp,
+} from './core'
 import { EstradiolPanel } from './estradiol'
 import './insights.css'
 import { LevelPanel } from './level'
@@ -40,7 +52,7 @@ const tabs = [
   { id: 'history', title: 'Сравнение', icon: ChartNoAxesCombined },
   { id: 'estradiol', title: 'Эстрадиол и анастрозол', icon: FlaskConical },
   { id: 'qwen', title: 'Разбор Qwen', icon: Sparkles },
-].filter((tab) => !remote || tab.id !== 'qwen')
+].filter((tab) => (!remote && ownerAccess) || tab.id !== 'qwen')
 
 export function Insights() {
   const { db, at, sub, nav } = useApp()
@@ -95,7 +107,7 @@ export function Insights() {
             </a>
           ))}
         </nav>
-        {remote && sub === 'qwen' && (
+        {ownerAccess && remote && sub === 'qwen' && (
           <Hint>
             Разбор Qwen доступен в приложении на компьютере. Здесь можно посмотреть расчёты и сравнить
             результаты.
@@ -155,7 +167,7 @@ export function Insights() {
                 Экспериментальная оценка не заменяет измерение в лаборатории. Не используйте её для изменения
                 терапии.
               </span>
-              {!remote && (
+              {ownerAccess && !remote && (
                 <button type="button" className="link" onClick={() => nav('insights/qwen')}>
                   <Sparkles size={16} />
                   Разбор Qwen

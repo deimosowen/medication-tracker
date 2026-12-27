@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type FormEvent, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useState, type FormEvent, type RefObject } from 'react'
 import {
   ArrowRight,
   Check,
@@ -15,10 +15,70 @@ import {
   UserRound,
 } from 'lucide-react'
 import { blankProfile, profileSchema, type Profile, type Versioned } from '../shared/preferences'
-import { Button, Field, Head, Hint, message, remote, useApp, useConfirm } from './core'
+import {
+  Button,
+  Field,
+  Head,
+  Hint,
+  message,
+  remote,
+  api,
+  signedIn,
+  sessionContext,
+  useApp,
+  useConfirm,
+} from './core'
 import { usePreferences } from './preferences'
 
 type FieldKey = keyof Profile
+function AccessPanel() {
+  const [account, setAccount] = useState<{ login: string; owner: boolean; recovery: boolean }>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let active = true
+    api<{ login: string; owner: boolean; recovery: boolean }>('account')
+      .then((result) => {
+        if (active) setAccount(result)
+      })
+      .catch((e) => {
+        if (active) setError(message(e))
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+  return (
+    <section className="panel profileShortcuts accountPanel">
+      <h2>Вход и безопасность</h2>
+      {error ? (
+        <Hint tone="warn">{error}</Hint>
+      ) : !account ? (
+        <small>Загрузка…</small>
+      ) : (
+        <>
+          <div className="accountId">
+            <span>Логин</span>
+            <strong>{account.login}</strong>
+          </div>
+          <small>Контактная почта в профиле не меняет логин.</small>
+          <a href="/auth/rename">
+            <UserRound size={19} />
+            <span>Изменить логин</span>
+            <ChevronRight size={17} />
+          </a>
+          <a href="/auth/recovery">
+            <KeyRound size={19} />
+            <span>
+              {account.recovery ? 'Обновить резервный код' : 'Создать резервный код'}
+              <small>Для восстановления пароля без почты</small>
+            </span>
+            <ChevronRight size={17} />
+          </a>
+        </>
+      )}
+    </section>
+  )
+}
 type ProfileProps = {
   source: Versioned<Profile>
   save: (value: Profile, rev: number) => Promise<Versioned<Profile>>
@@ -185,6 +245,7 @@ function ProfileForm({ source, save, busy, dirty }: ProfileProps) {
         </div>
       </form>
       <div className="profileSide">
+        {sessionContext && <AccessPanel />}
         <section className="panel profileShortcuts">
           <h2>Главный экран</h2>
           <button type="button" onClick={() => nav('home/indicators')}>
@@ -230,7 +291,7 @@ export function ProfilePage({ dirty }: { dirty: RefObject<boolean> }) {
   return (
     <>
       <Head title="Профиль" sub="Личные данные и настройки журнала">
-        {remote && (
+        {signedIn && (
           <a className="btn secondary" href="/auth/password">
             <KeyRound size={17} />
             Сменить пароль

@@ -11,7 +11,7 @@ COPY shared/ shared/
 RUN npm run build && npm prune --omit=dev --offline --no-audit --no-fund
 
 FROM node:22-alpine
-ENV NODE_ENV=production PORT=4318 DATA_DIR=/records BRIDGE_DIR=/bridge
+ENV NODE_ENV=production PORT=4318 JOURNAL_CONTAINER=1
 WORKDIR /app
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/build ./build
@@ -19,5 +19,5 @@ COPY --from=builder /app/dist ./dist
 COPY package.json ./
 USER node
 EXPOSE 4318
-HEALTHCHECK --interval=15s --timeout=4s --start-period=4s --retries=3 CMD node -e "fetch('http://127.0.0.1:4318/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+HEALTHCHECK --interval=15s --timeout=6s --start-period=25s --retries=3 CMD ["node","build/server/health.js"]
 CMD ["node", "build/server/main.js"]

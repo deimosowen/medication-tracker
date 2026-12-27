@@ -1,33 +1,80 @@
 # Hosted deployment
 
-The [deployment templates](../deploy/) describe a single-user Linux installation using systemd, Node.js, and Nginx. The hostname `medication.example.org` is a placeholder. Replace it consistently in the service, proxy, and certificate paths. Use your own certificate and renewal mechanism.
+The [hosted Compose template](../compose.host.yaml) runs the app and PostgreSQL on Linux. Both containers use private Unix sockets with networking disabled. A trusted reverse proxy terminates HTTPS. Public registration is enabled at startup. Review [security and privacy](../SECURITY.md) before publishing.
 
-## Layout
+## Host preparation
 
-| Path | Purpose |
+Use a dedicated non-root system account named `medication-journal`. Keep the release and state directories separate.
+
+| Location | Purpose |
 | --- | --- |
-| `/opt/medication-journal/app` | Read-only application bundle with `build/`, `dist/`, package manifests, and production dependencies |
-| `/var/lib/medication-journal/records` | Journal and snapshots |
-| `/var/lib/medication-journal/access` | Password verifier |
-| `/run/medication-journal` | Runtime socket directory |
-| `/var/lib/medication-journal/profile` | Separate lab browser profile |
-| `/var/lib/medication-journal/bridge` | Temporary messages for the optional lab worker |
+| `/opt/medication-journal/app` | Reviewed source and Compose files, owned by the operator |
+| `/var/lib/medication-journal/records` | Read-only legacy journal and historical backups |
+| `/var/lib/medication-journal/access` | Protected owner activation file or existing password verifier |
+| `/var/lib/medication-journal/bridge` | Private request queue for the optional browser |
+| `/var/lib/medication-journal/profile` | Optional browser state, accessible only to the browser worker |
+| `/run/medication-journal` | Shared socket directory for the proxy and application |
 
-1. Build with `npm ci` and `npm run build`. Install runtime dependencies with `npm ci --omit=dev` in the release directory on the target platform. Keep mutable state outside the release.
-2. Create an unprivileged `medication-journal` service account. Give it ownership of the state directories with mode `0700`. The profile directory must exist because the journal service explicitly denies access to it.
-3. Create a password verifier as the service account. Use a hidden prompt or a secret manager to pass a new password to `createVerifier` from `build/server/auth.js`. Write only the returned string to `access/password.scrypt` with mode `0600`. The password must be 15 to 128 characters long. Avoid command-line arguments and shell history for passwords.
-4. Adapt [the systemd unit](../deploy/medication-journal.service) and [Nginx configuration](../deploy/medication.conf). Use the same HTTPS origin and socket path in both. The origin has no trailing slash. Set the application's time zone for the intended user.
-5. The process creates a private Unix socket with mode `0600` on each start. Arrange explicit access for the reverse proxy worker, for example with a service startup hook that applies a socket ACL and grants directory traversal only. A proxy in a container also needs the socket directory mounted at the configured path. Keep application data and password files out of the proxy.
-6. Validate Nginx configuration before reloading. Check the login page over HTTPS and confirm that requests for journal data without a session return HTTP 401. Test sign-in, sign-out, and recovery with a disposable journal before adding personal data.
+Create all state and socket directories with mode `0700` and ownership assigned to the service account. Store these variables in the root-owned file `/etc/medication-journal.env` with mode `0600`. Set the numeric IDs to the output of `id -u medication-journal` and `id -g medication-journal`. Change the example origin to the exact HTTPS origin without a trailing slash. Choose the time zone used for journal dates.
 
-## Optional browser worker
+```dotenv
+MEDLOG_ORIGIN=https://medication.example.org
+JOURNAL_UID=1000
+JOURNAL_GID=1000
+TZ=UTC
+```
 
-The journal runs without the lab worker. To disable the integration, omit `INVITRO_BRIDGE` from the journal service. To enable it, review [the worker unit](../deploy/medication-invitro.service), [container launcher](../deploy/browser.sh), and [browser policy](../deploy/policy.json).
+## Initial setup or file migration
 
-Build the image from the repository root with `docker build -f deploy/Dockerfile.invitro -t medication-invitro:1 .`. Install `browser.sh`, `display.sh`, and `policy.json` under `/opt/medication-journal/browser/`. Make `browser.sh` executable. The worker needs access to its profile and the bridge. Do not mount the journal or password directory into it. Keep all browser ports private.
+For an upgrade, stop the old journal and independently back up and verify its records and access directories first. Keep the existing `journal.json`, optional settings files and historical `backups` directory in `records`. Put the previous scrypt verifier in `access/password.scrypt` with mode `0600`. Add `REQUIRE_LEGACY=yes` and `OWNER_VERIFIER_FILE=/bootstrap/password.scrypt` to the environment file for this migration. These settings make the initial import fail if the required source files are missing.
 
-The example relies on container isolation. Playwright's Chromium sandbox is disabled by default. Review [Playwright's container guidance](https://playwright.dev/docs/docker) and the hosting environment before enabling interactive access. Use a disposable profile for the first check.
+Run the following from the release directory as the deployment operator. Keep public traffic disabled through verification.
 
-## Updates
+```sh
+dc() {
+  docker compose --env-file /etc/medication-journal.env -f compose.host.yaml "$@"
+}
+dc config --quiet
+dc build journal
+dc up -d --wait db
+dc run --rm --no-deps migrate
+dc run --rm --no-deps migrate node build/server/migrate.js --verify
+dc up -d --no-build --wait journal
+dc ps
+```
 
-Back up the journal and verify recovery first. Replace only the application bundle and explicitly reviewed configuration. Preserve the journal, access directory, and optional browser profile. A service restart invalidates in-memory journal sessions.
+The migration checks the owner, verifier or activation code, journal, profile, overview and historical snapshots. The verification command compares against the original state and is intended for use before the first sign-in or edit. Repeating the regular migration preserves existing users and documents.
+
+Use the login from a valid profile email or the reserved fallback `owner`. An upgraded installation retains its password. A fresh installation uses the one-time code in `access/owner-code.txt` to set the owner password at `/auth/recover`. Lock down the file and remove it after activation. Save a recovery code from the profile.
+
+## HTTPS and startup
+
+Adapt [the Nginx template](../deploy/medication.conf) for your certificate and hostname. The proxy must be able to connect to the mode `0600` socket `/run/medication-journal/medication.sock`. A dedicated proxy worker may run with that UID. Keep the directory private. Forward the fixed host, overwrite `X-Real-IP` with the actual client address and preserve the browser Origin. Disable request and response logging for private data. Check HTTPS, proxy access controls, upload limits, disk usage and backup recovery before enabling traffic.
+
+The optional [systemd unit](../deploy/medication-journal.service) reads the same environment file and starts the two containers on boot. Install it under `/etc/systemd/system`, reload systemd and enable it after initial provisioning. Check that unauthenticated visitors see the login and registration pages and receive HTTP 401 at `/api/data`, `/api/profile` and `/api/account`.
+
+## Backup and recovery
+
+The persistent volumes contain database files and separate randomly generated database credentials. Protect them as a set. A personal JSON download covers only one journal. A database dump covers all accounts and requires the same care as the original data.
+
+Stop writes before making the following verified backup. Have sufficient free space for a second copy of the database. The script creates and removes a temporary database, compares the restored tables and leaves a private archive in the database container. Run the remaining commands only if the previous step succeeded. Choose a new protected destination on every run.
+
+```sh
+umask 077
+dc stop journal
+dc exec -T db sh -s < deploy/verify-backup.sh
+dc cp db:/tmp/journal-verified.dump /protected/new-journal.dump
+dc exec -T db sha256sum /tmp/journal-verified.dump
+sha256sum /protected/new-journal.dump
+dc start journal
+```
+
+Verify both hashes, secure an encrypted copy on separate storage, then clear the temporary duplicate with `dc exec -T db unlink /tmp/journal-verified.dump`. Keep originals and browser profiles separately. For recovery, provision a separate offline cluster with the same PostgreSQL version and roles, restore the dump into an empty database with `pg_restore --exit-on-error --single-transaction`, and invalidate restored sessions. Verify data, ownership and row policies before changing the active installation. Preserve the previous cluster until verification succeeds.
+
+For updates, retain the project name and volumes. Back up first, build the new image, run the migration and start the application. After users have written new records, a stale legacy file cannot replace the live database without losing edits.
+
+## Optional INVITRO worker
+
+Only the original owner can start imports or open the shared browser. Other users have manual entry and text-based PDF import. If the integration is unused, remove the bridge environment variable and mount. Keep the browser profile and tokens off the web container.
+
+For this worker, prepare `build/` and production dependencies in a clean release with Node.js 22, `npm ci`, `npm run build` and `npm prune --omit=dev`. The worker mounts that directory read-only. Exclude secrets, environment files, private records and backup files. Install `browser.sh`, `display.sh` and `policy.json` from `deploy/` under `/opt/medication-journal/browser/`. Mark both scripts executable. Build the image with `docker build -f deploy/Dockerfile.invitro -t medication-invitro:1 .` and review the [worker unit](../deploy/medication-invitro.service). The browser uses its own container and network. Review [Playwright's Docker security guidance](https://playwright.dev/docs/docker) before enabling the integration.

@@ -41,19 +41,50 @@ import { today } from '../shared/dates'
 
 export const remote =
   typeof document !== 'undefined' && !!document.querySelector('meta[name="medlog-remote"]')
-if (remote) {
+const meta = (name: string) =>
+  typeof document === 'undefined'
+    ? ''
+    : (document.querySelector<HTMLMetaElement>('meta[name="' + name + '"]')?.content ?? '')
+export const sessionContext = meta('journal-context')
+export const signedIn = remote || !!sessionContext
+export const ownerAccess = sessionContext ? meta('journal-role') === 'owner' : true
+const scope = meta('journal-scope')
+export const browserKey = (name: string) => (scope ? name + '-' + scope : name)
+const refreshSession = () => {
+  document.documentElement.style.visibility = 'hidden'
+  location.replace('/')
+}
+if (signedIn) {
+  // Only an opaque page marker is shared. The session cookie stays HttpOnly.
+  const marker = 'medlog-active'
+  if (sessionContext) {
+    try {
+      localStorage.setItem(marker, sessionContext)
+    } catch {}
+  }
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) document.documentElement.style.visibility = 'hidden'
+  })
   window.addEventListener('pageshow', (event) => {
-    if (event.persisted) location.reload()
+    if (event.persisted) refreshSession()
   })
   window.addEventListener('storage', (event) => {
-    if (event.key === 'medlog-logout') location.replace('/')
+    if (event.key === 'medlog-logout' || (event.key === marker && event.newValue !== sessionContext))
+      refreshSession()
   })
 }
 export function logout() {
-  if (!remote) return
+  if (!signedIn) return
   const form = document.createElement('form')
   form.method = 'post'
   form.action = '/auth/logout'
+  if (sessionContext) {
+    const context = document.createElement('input')
+    context.type = 'hidden'
+    context.name = 'context'
+    context.value = sessionContext
+    form.append(context)
+  }
   document.body.append(form)
   form.submit()
 }
@@ -110,6 +141,7 @@ export async function api<T>(
       cache: 'no-store',
       headers: {
         'X-Medlog': 'local',
+        ...(sessionContext ? { 'X-Journal-Context': sessionContext } : {}),
         ...(rev != null ? { 'X-Revision': String(rev) } : {}),
         ...(!file && body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
@@ -122,8 +154,8 @@ export async function api<T>(
         : 'Нет связи с приложением. Проверьте Docker или запустите start.bat.',
     )
   }
-  if (remote && response.status === 401) {
-    location.replace('/')
+  if (signedIn && response.status === 401) {
+    refreshSession()
     throw Error('Войдите снова.')
   }
   const result = await response.json().catch(() => null)

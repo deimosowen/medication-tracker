@@ -24,7 +24,20 @@ import {
   validDay,
 } from '../shared/dates'
 import { type Entry, intakeLabel } from '../shared/model'
-import { Add, Button, IconButton, Modal, Segmented, Hint, message, cap, cx, fmt, useApp } from './core'
+import {
+  Add,
+  Button,
+  IconButton,
+  Modal,
+  Segmented,
+  Hint,
+  message,
+  cap,
+  cx,
+  fmt,
+  useApp,
+  browserKey,
+} from './core'
 import { IndicatorPicker } from './indicators'
 import { LevelSummary } from './level'
 import { usePreferences } from './preferences'
@@ -38,7 +51,7 @@ import { DayEvents, EntryLine } from './schedule'
 const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 
 // Only layout preferences are stored on this device. All journal content stays in the app.
-const settingsKey = 'overview-layout-v1'
+const settingsKey = browserKey('overview-layout-v1')
 const initial = { labsFirst: false, diary: true, moreDays: false }
 type Settings = typeof initial
 function preferences(): Settings | null {

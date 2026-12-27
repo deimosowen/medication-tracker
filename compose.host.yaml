@@ -1,0 +1,63 @@
+name: medlog-host
+x-service: &service
+  image: medlog-host-journal:pg1
+  pull_policy: never
+  user: "${JOURNAL_UID:-1000}:${JOURNAL_GID:-1000}"
+  init: true
+  read_only: true
+  network_mode: none
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  mem_limit: 768m
+  pids_limit: 96
+  tmpfs:
+    - /tmp:size=64m
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    extends:
+      file: compose.yaml
+      service: db
+    environment:
+      APP_UID: "${JOURNAL_UID:-1000}"
+      APP_GID: "${JOURNAL_GID:-1000}"
+  migrate:
+    <<: *service
+    profiles: [maintenance]
+    command: ["node", "build/server/migrate.js"]
+    healthcheck:
+      disable: true
+    environment:
+      TZ: ${TZ:-UTC}
+      JOURNAL_PG_SOCKET: /var/run/postgresql
+      OWNER_VERIFIER_FILE: ${OWNER_VERIFIER_FILE:-}
+      REQUIRE_LEGACY: ${REQUIRE_LEGACY:-no}
+    volumes:
+      - pg-socket:/var/run/postgresql:ro
+      - db-access:/run/db-access:ro
+      - db-admin:/run/db-admin:ro
+      - /var/lib/medication-journal/records:/legacy:ro
+      - /var/lib/medication-journal/access:/bootstrap
+  journal:
+    <<: *service
+    build: .
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+      JOURNAL_PG_SOCKET: /var/run/postgresql
+      MEDLOG_ORIGIN: ${MEDLOG_ORIGIN:-https://medication.example.org}
+      MEDLOG_SOCKET: /run/journal/medication.sock
+      INVITRO_BRIDGE: /bridge
+    volumes:
+      - pg-socket:/var/run/postgresql:ro
+      - db-access:/run/db-access:ro
+      - /run/medication-journal:/run/journal
+      - /var/lib/medication-journal/bridge:/bridge
+volumes:
+  pg-data:
+  pg-socket:
+  db-access:
+  db-admin:

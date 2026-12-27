@@ -14,12 +14,13 @@
     }
   },
   "scripts": {
-    "start": "node build/server/main.js",
-    "dev": "tsx server/main.ts",
+    "start": "docker compose up -d --wait --build",
+    "dev": "docker compose up --build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "npm run typecheck && tsc -p tsconfig.server.json && vite build",
     "test": "node --import tsx --test test/all.ts",
     "test:ui": "playwright test",
+    "test:postgres": "node scripts/test-postgres.mjs",
     "import": "tsx scripts/import.ts",
     "format": "prettier --write src shared server scripts test index.html vite.config.ts playwright.config.ts"
   },
@@ -29,6 +30,7 @@
     "exceljs": "4.4.0",
     "lucide-react": "^0.562.0",
     "pdfjs-dist": "4.10.38",
+    "pg": "8.23.1",
     "playwright-core": "1.66.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -39,6 +41,7 @@
     "@playwright/test": "1.66.1",
     "@types/node": "^20.19.0",
     "@types/novnc__novnc": "1.7.0",
+    "@types/pg": "8.23.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/ws": "8.18.2",
