@@ -19,7 +19,11 @@ cleanup() {
 trap cleanup EXIT
 # Compare every table including versions, account metadata and existing snapshots.
 fingerprints() {
-  for table in accounts sessions installation documents snapshots; do
+  tables="$(psql -X -qAt -v ON_ERROR_STOP=1 -d "$1" -c "SELECT tablename FROM pg_tables WHERE schemaname='journal' ORDER BY tablename")"
+  test -n "$tables"
+  for table in $tables; do
+    case "$table" in *[!a-z_]*|'') exit 1 ;; esac
+    printf '%s\n' "$table"
     psql -X -qAt -v ON_ERROR_STOP=1 -d "$1" -c "COPY (SELECT row_to_json(t)::text COLLATE \"C\" AS payload FROM journal.$table t ORDER BY 1) TO STDOUT" > "$scratch/rows"
     sha256sum < "$scratch/rows"
     rm -f "$scratch/rows"

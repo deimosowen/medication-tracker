@@ -73,6 +73,37 @@ Verify both hashes, secure an encrypted copy on separate storage, then clear the
 
 For updates, retain the project name and volumes. Back up first, build the new image, run the migration and start the application. After users have written new records, a stale legacy file cannot replace the live database without losing edits.
 
+## Email verification and password resets
+
+The optional [mail overlay](../compose.mail.yaml) uses the [Resend email API](https://resend.com/docs/api-reference/emails/send-email). Verify a sending subdomain in your provider account with the DNS records shown for that domain. Create a [sending-only key](https://resend.com/docs/dashboard/api-keys/introduction) restricted to that subdomain. Disable tracking and review retention settings. Do not copy the key into the repository, a command line, an environment variable or an image.
+
+Keep the key in a private directory as `resend.key`, readable only by the mailer UID. The dedicated mailer uses a separate outbound network, has no published ports and receives no journal, PostgreSQL, lab profile or database credential mounts. The application uses a private Unix socket for delivery. A bounded in-memory queue retries transient failures. An interrupted or failed delivery can require a new code.
+
+**Hosted setup** — Add the settings below to the protected deployment environment file. Replace the example sender and choose two different private directories, each owned by the service account with mode `0700`. Keep the provider key in the first directory. Only the socket goes in the second.
+
+```dotenv
+JOURNAL_MAIL_IMAGE=medlog-host-journal:pg1
+JOURNAL_SENDER=no-reply@notify.example.org
+JOURNAL_MAIL_DIR=/var/lib/medication-journal/mail-provider
+JOURNAL_MAIL_RUN=/var/lib/medication-journal/mail-run
+```
+
+Append `-f compose.mail.yaml` after `-f compose.host.yaml` in the deployment command and systemd unit. Add `mailer` to the list of services to start and stop. Back up the database, stop writes and build the application. Start the mailer and verify its health and domain configuration before requiring confirmation. Run the migration and start the application with the same overlay.
+
+```sh
+mail_dc() {
+  docker compose --env-file /etc/medication-journal.env -f compose.host.yaml -f compose.mail.yaml "$@"
+}
+mail_dc build journal
+mail_dc up -d --wait db mailer
+mail_dc run --rm --no-deps migrate
+mail_dc up -d --no-build --wait db mailer journal
+```
+
+**Local setup** — For a separate local deployment, set `JOURNAL_SENDER` to a verified sender, keep an independent key in `data/mail/resend.key` and use `docker compose -f compose.yaml -f compose.mail.yaml up --build -d --wait`. The Windows launcher detects the local key file. By default the local mailer uses UID 1000 and a named volume for its socket.
+
+**Important** — The migration persists the verification requirement. Use the same overlay on future starts. Removing the overlay from an enabled installation prevents startup so a configuration error cannot silently reopen unverified signup. Existing users retain their original login and may bind a recovery address in the profile. A personal backup code still works when delivery is unavailable. Test with an address you control, verify delivery and then check that a used code cannot be replayed.
+
 ## Optional INVITRO worker
 
 Only the original owner can start imports or open the shared browser. Other users have manual entry and text-based PDF import. If the integration is unused, remove the bridge environment variable and mount. Keep the browser profile and tokens off the web container.

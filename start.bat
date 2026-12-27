@@ -1,7 +1,9 @@
 @echo off
 chcp 65001 >nul
+setlocal
 cd /d "%~dp0"
 echo Запуск «MedLog»...
+if exist "data\mail\resend.key" set "COMPOSE_FILE=compose.yaml;compose.mail.yaml"
 docker compose up -d --build --wait
 if errorlevel 1 (
   echo Проверьте Docker Desktop и состояние службы PostgreSQL.

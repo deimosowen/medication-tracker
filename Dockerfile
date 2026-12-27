@@ -17,6 +17,7 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/build ./build
 COPY --from=builder /app/dist ./dist
 COPY package.json ./
+RUN mkdir -p /run/delivery && chown node:node /run/delivery && chmod 0700 /run/delivery
 USER node
 EXPOSE 4318
 HEALTHCHECK --interval=15s --timeout=6s --start-period=25s --retries=3 CMD ["node","build/server/health.js"]

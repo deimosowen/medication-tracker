@@ -65,3 +65,6 @@ Thumbs.db
 owner-code.txt
 pgdata/
 pg-data/
+resend.key
+mail-provider/
+deploy/mail.conf

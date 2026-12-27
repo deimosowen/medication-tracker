@@ -31,12 +31,19 @@ import {
 import { usePreferences } from './preferences'
 
 type FieldKey = keyof Profile
+type Account = {
+  login: string
+  owner: boolean
+  recovery: boolean
+  mailEnabled: boolean
+  verifiedEmail: string | null
+}
 function AccessPanel() {
-  const [account, setAccount] = useState<{ login: string; owner: boolean; recovery: boolean }>()
+  const [account, setAccount] = useState<Account>()
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
-    api<{ login: string; owner: boolean; recovery: boolean }>('account')
+    api<Account>('account')
       .then((result) => {
         if (active) setAccount(result)
       })
@@ -61,6 +68,22 @@ function AccessPanel() {
             <strong>{account.login}</strong>
           </div>
           <small>Контактная почта в профиле не меняет логин.</small>
+          {account.mailEnabled && (
+            <a href="/auth/email" className="mailAccess">
+              <Mail size={19} />
+              <span>
+                Почта для входа
+                <small>{account.verifiedEmail || 'Подтвердите адрес для восстановления пароля'}</small>
+                {account.verifiedEmail && (
+                  <span className="mailStatus">
+                    <Check size={14} />
+                    Подтверждена
+                  </span>
+                )}
+              </span>
+              <ChevronRight size={17} />
+            </a>
+          )}
           <a href="/auth/rename">
             <UserRound size={19} />
             <span>Изменить логин</span>
@@ -211,7 +234,8 @@ function ProfileForm({ source, save, busy, dirty }: ProfileProps) {
           </Field>
         </div>
         <small>
-          Почта и телефон нужны только для профиля. Вход и восстановление пароля с ними не связаны.
+          Контактные данные используются только в профиле. Они не меняют настройки входа и восстановления
+          пароля.
         </small>
         {!!error && (
           <div id="profileError" role="alert">

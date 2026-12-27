@@ -1,4 +1,16 @@
-export type FormKind = 'login' | 'register' | 'password' | 'rename' | 'recover' | 'recovery' | 'issued'
+export type FormKind =
+  | 'login'
+  | 'register'
+  | 'password'
+  | 'rename'
+  | 'recover'
+  | 'recovery'
+  | 'issued'
+  | 'email'
+  | 'verify-email'
+  | 'forgot'
+  | 'reset'
+  | 'verify'
 export type PageOptions = {
   kind: FormKind
   nonce: string
@@ -9,6 +21,9 @@ export type PageOptions = {
   context?: string
   code?: string
   signedOut?: boolean
+  mailEnabled?: boolean
+  ticket?: string
+  email?: string
 }
 const escape = (s: string) =>
   s
@@ -18,6 +33,11 @@ const escape = (s: string) =>
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;')
 const title: Record<FormKind, string> = {
+  email: 'Почта для входа',
+  'verify-email': 'Подтвердите адрес',
+  verify: 'Проверьте почту',
+  forgot: 'Восстановить пароль',
+  reset: 'Задайте новый пароль',
   login: 'Вход в журнал',
   register: 'Создать аккаунт',
   password: 'Сменить пароль',
@@ -27,6 +47,14 @@ const title: Record<FormKind, string> = {
   issued: 'Сохраните код',
 }
 const text: Record<FormKind, string> = {
+  email:
+    'Введите новый адрес и текущий пароль. После подтверждения на эту почту можно будет восстановить пароль. Если логин был адресом почты, он тоже изменится. Другие сеансы завершатся.',
+  'verify-email': 'Введите код из письма. До подтверждения прежние данные для входа сохранятся.',
+  verify:
+    'Если адрес свободен, на него придёт код. Введите его и придумайте пароль. Если уже регистрировались, вернитесь ко входу.',
+  forgot: 'Укажите подтверждённую почту для входа. На неё придёт одноразовый код.',
+  reset:
+    'Если адрес привязан к аккаунту, на него придёт код восстановления. Смена пароля закроет все сеансы.',
   login: 'Войдите, чтобы открыть личный журнал.',
   register: 'У вас будет свой журнал с отдельными записями, запасами и анализами.',
   password:
@@ -40,6 +68,11 @@ const text: Record<FormKind, string> = {
 }
 const eye = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>`
 const primary = {
+  email: 'Получить код',
+  'verify-email': 'Подтвердить почту',
+  verify: 'Создать аккаунт',
+  forgot: 'Получить код',
+  reset: 'Сохранить новый пароль',
   login: 'Войти',
   register: 'Зарегистрироваться',
   password: 'Сохранить пароль',
@@ -58,15 +91,65 @@ export function authPage({
   context = '',
   code = '',
   signedOut,
+  mailEnabled = false,
+  ticket = '',
+  email = '',
 }: PageOptions) {
   const password = (id: string, label: string, mode: string) => `<label for="${id}">${label}</label>
  <div class="field"><input type="password" id="${id}" name="${id}" autocomplete="${mode}" maxlength="256" autocapitalize="off" spellcheck="false" required>
  <button type="button" class="eye" aria-label="Показать пароль" aria-pressed="false" aria-controls="${id}">${eye}</button></div>`
   const loginField = `<label for="login">${kind === 'rename' ? 'Новый логин' : 'Логин или почта'}</label><input id="login" name="login" autocomplete="username" value="${escape(login)}" maxlength="254" inputmode="email" autocapitalize="off" spellcheck="false" required>
- ${kind === 'register' || kind === 'rename' ? '<small>От 3 до 48 букв или цифр. Можно использовать точку, дефис и подчёркивание. Также подойдёт адрес почты.</small>' : ''}`
-  const pair = kind === 'register' || kind === 'password' || kind === 'recover'
-  const loginPage = kind === 'login' || kind === 'register'
-  const logged = kind === 'rename' || kind === 'password' || kind === 'recovery'
+ ${kind === 'register' || kind === 'rename' ? '<small>От 3 до 48 букв или цифр. Можно использовать точку, дефис и подчёркивание. ' + (mailEnabled ? '' : 'Также подойдёт адрес почты.') + '</small>' : ''}`
+
+  const sendForm = mailEnabled && (kind === 'register' || kind === 'email' || kind === 'forgot')
+  const verifyForm = kind === 'verify' || kind === 'reset' || kind === 'verify-email'
+  const step =
+    sendForm || verifyForm
+      ? '<div class="steps"><span class="active"></span><span class="' +
+        (verifyForm ? 'active' : '') +
+        '"></span><small>Шаг ' +
+        (verifyForm ? '2' : '1') +
+        ' из 2</small></div>'
+      : ''
+  const pair =
+    kind === 'password' ||
+    kind === 'recover' ||
+    (kind === 'register' && !mailEnabled) ||
+    kind === 'verify' ||
+    kind === 'reset'
+  const loginPage = kind === 'login' || kind === 'register' || kind === 'verify'
+  const logged =
+    kind === 'rename' ||
+    kind === 'password' ||
+    kind === 'recovery' ||
+    kind === 'email' ||
+    kind === 'verify-email'
+  const intro =
+    mailEnabled && kind === 'register'
+      ? 'Почта станет вашим логином. Отправим на неё код подтверждения.'
+      : text[kind]
+  const back = logged ? '/#/profile' : '/auth/login'
+  const resendRoute = kind === 'verify' ? 'register' : kind === 'reset' ? 'forgot' : 'email'
+  const destination = verifyForm
+    ? `<div class="delivery"><strong>${escape(email)}</strong><a href="/auth/${resendRoute}">Изменить адрес</a></div>`
+    : ''
+  const otpField = verifyForm
+    ? `<input type="hidden" name="ticket" value="${escape(ticket)}">
+  <input type="hidden" name="email" value="${escape(email)}">
+  <label for="otp">Код из письма</label>
+  <input id="otp" type="text" name="otp" maxlength="12" placeholder="00000000" autocapitalize="off" autocomplete="one-time-code" inputmode="numeric" spellcheck="false" aria-describedby="hint" required autofocus>
+  <small id="hint">8 цифр. Код действует 10 минут. Проверьте также папку «Спам».</small>`
+    : ''
+  const emailField = sendForm
+    ? `<label for="email">Электронная почта</label>
+   <input type="email" id="email" name="email" value="${escape(email)}" placeholder="name@example.org" maxlength="254" inputmode="email" autocomplete="email" spellcheck="false" autocapitalize="off" required>`
+    : ''
+  const resend = verifyForm
+    ? kind === 'verify-email'
+      ? '<footer><a href="/auth/email">Запросить новый код</a></footer>'
+      : `<form class="resend" action="/auth/${resendRoute}" method="post"><input type="hidden" name="email" value="${escape(email)}">
+    <button id="resend" type="submit">Отправить код ещё раз</button></form>`
+    : ''
   return `<!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -93,12 +176,21 @@ aside{font-size:13px;padding:13px 15px;border-radius:13px;background:#f1f3ff;col
 .code{height:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;display:block;padding:15px;font:600 16px/1.6 monospace;background:#eff2ff;border-radius:12px;color:#3244ac}
 .copy{display:block;margin:10px auto 0;font-weight:560;background:transparent;color:#384cc3;padding:10px}
 @media(max-width:480px){body{padding:18px 10px}main{padding:22px 18px;border-radius:20px}h1{font-size:24px}nav{margin-top:20px}nav a{font-size:13px}}
+.steps{display:flex;align-items:center;gap:6px;margin-top:22px}.steps span{background:#e5e9f4;width:28px;height:5px;border-radius:4px}.steps .active{background:#4357d6}.steps small{margin:0 0 0 5px}
+.steps+h1{margin-top:12px}.delivery{padding:12px 14px;border:1px solid #e6e9ff;border-radius:12px;background:#f6f7ff;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px 10px}
+.delivery strong{font-size:14px;overflow-wrap:anywhere;min-width:0}.delivery a{font-size:13px}
+#otp{font-variant-numeric:tabular-nums;letter-spacing:clamp(4px,1.3vw,9px);font-size:22px;font-weight:650;text-align:center;height:56px}
+#otp::placeholder{color:#bec6d8}.resend{text-align:center}.resend button{min-height:40px;margin-top:10px;padding:4px 10px;background:transparent;color:#394ec2;font-size:14px}
+.resend button:disabled{color:#637290;cursor:default}.resend+footer,footer+footer{margin-top:8px}button.submit:disabled{opacity:.7}
 </style></head>
 <body><main>
 <header><svg viewBox="0 0 40 40" width="38" height="38" fill="none" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#4357d6"/><path d="M6 22h7l4-11 7 18 3-7h7" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>MedLog</header>
-${loginPage ? `<nav aria-label="Доступ к журналу"><a href="/auth/login" ${kind === 'login' ? 'aria-current="page"' : ''}>Вход</a><a href="/auth/register" ${kind === 'register' ? 'aria-current="page"' : ''}>Регистрация</a></nav>` : ''}
+${loginPage ? `<nav aria-label="Доступ к журналу"><a href="/auth/login" ${kind === 'login' ? 'aria-current="page"' : ''}>Вход</a><a href="/auth/register" ${kind === 'register' || kind === 'verify' ? 'aria-current="page"' : ''}>Регистрация</a></nav>` : ''}
+
+${step}
 <h1>${title[kind]}</h1>
-<p>${text[kind]}</p>
+<p>${intro}</p>
+${destination}
 ${message ? `<div role="alert" class="info ${success ? 'done' : ''}">${escape(message)}</div>` : ''}
 ${
   kind === 'issued'
@@ -107,15 +199,18 @@ ${
 <a class="submit" href="/#/profile">Вернуться в профиль</a>`
     : `<form action="/auth/${kind}" method="post">
 ${logged ? `<input type="hidden" name="context" value="${escape(context)}">` : ''}
-${loginPage || kind === 'recover' || kind === 'rename' ? loginField : ''}
-${logged ? password('current', 'Текущий пароль', 'current-password') : ''}
+${kind === 'login' || (kind === 'register' && !mailEnabled) || kind === 'recover' || kind === 'rename' ? loginField : ''}
+${emailField}${otpField}
+${logged && kind !== 'verify-email' ? password('current', 'Текущий пароль', 'current-password') : ''}
 ${kind === 'recover' ? password('code', 'Резервный код', 'off') : ''}
 ${kind === 'login' ? password('password', 'Пароль', 'current-password') : ''}
-${pair ? password('password', kind === 'register' ? 'Пароль' : 'Новый пароль', 'new-password') + '<small>От 15 до 128 символов. Можно использовать фразу из нескольких слов.</small>' + password('confirm', 'Повторите пароль', 'new-password') : ''}
-${kind === 'register' ? '<aside>Выбранное имя или адрес служит логином. Подтверждение по почте не требуется. После регистрации сохраните резервный код в профиле.</aside>' : ''}
-<button type="submit" class="submit">${primary[kind]}</button>
+${pair ? password('password', kind === 'register' || kind === 'verify' ? 'Пароль' : 'Новый пароль', 'new-password') + '<small>От 15 до 128 символов. Можно использовать фразу из нескольких слов.</small>' + password('confirm', 'Повторите пароль', 'new-password') : ''}
+${kind === 'register' && !mailEnabled ? '<aside>Выбранное имя или адрес служит логином. После регистрации сохраните резервный код в профиле.</aside>' : ''}
+<button type="submit" class="submit">${sendForm ? 'Получить код' : primary[kind]}</button>
 </form>
-<footer>${logged ? '<a href="/#/profile">Вернуться в профиль</a>' : kind === 'login' ? '<a href="/auth/recover">Забыли пароль?</a>' : '<a href="/auth/login">Вернуться ко входу</a>'}</footer>
+${resend}
+<footer>${kind === 'login' ? `<a href="${mailEnabled ? '/auth/forgot' : '/auth/recover'}">Забыли пароль?</a>` : `<a href="${back}">${logged ? 'Вернуться в профиль' : 'Вернуться ко входу'}</a>`}</footer>
+${kind === 'forgot' || kind === 'reset' ? '<footer><a href="/auth/recover">Использовать резервный код</a></footer>' : ''}
 ${local && kind === 'login' ? '<aside>Первый вход владельца на этом компьютере — <a href="/auth/recover">задать пароль по резервному коду</a>.</aside>' : ''}`
 }
 </main><script nonce="${nonce}">
@@ -126,6 +221,20 @@ for(const button of document.querySelectorAll('.eye'))button.addEventListener('c
  button.setAttribute('aria-label',show?'Скрыть пароль':'Показать пароль')
  button.setAttribute('aria-pressed',String(show))
  field.focus()
+})
+const resend=document.getElementById('resend')
+if(resend){
+ let seconds=60
+ const countdown=()=>{
+  resend.disabled=seconds>0
+  resend.textContent=seconds>0?'Новый код через '+seconds+' с':'Отправить код ещё раз'
+  if(seconds-->0)setTimeout(countdown,1000)
+ }
+ countdown()
+}
+for(const form of document.forms) form.addEventListener('submit',()=>{
+ const btn=form.querySelector('button[type="submit"]')
+ if(btn){btn.disabled=true;btn.textContent='Подождите…'}
 })
 const copy=document.getElementById('copy')
 if(copy)copy.addEventListener('click',async()=>{

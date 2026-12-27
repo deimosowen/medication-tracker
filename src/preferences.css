@@ -757,3 +757,21 @@
     height: 29px;
   }
 }
+.mailAccess > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mailStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #08734e;
+  background: #e6f7ed;
+  border-radius: 20px;
+}
+.accountPanel .mailStatus svg {
+  color: currentColor !important;
+}

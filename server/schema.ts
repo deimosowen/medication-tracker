@@ -1,3 +1,4 @@
+import { mailSchema, mailGrants } from './mail-schema.js'
 // Run only with the provisioning role, never as the web service.
 export const schema = `
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
@@ -75,16 +76,17 @@ LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
  DELETE FROM journal.snapshots s USING ranked r
  WHERE s.uid=r.uid AND s.label=r.label AND (r.pos>30 OR (r.pos>1 AND r.bytes>104857600))
 $$;
+${mailSchema}
 CREATE OR REPLACE FUNCTION journal.credentials(who text)
 RETURNS TABLE(id uuid,verifier text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
- SELECT a.id,a.verifier FROM journal.accounts a WHERE a.login=who
+ SELECT a.id,a.verifier FROM journal.accounts a WHERE a.login=who OR a.verified_email=who
 $$;
 CREATE OR REPLACE FUNCTION journal.register(who text,pass text,empty_journal jsonb,empty_profile jsonb,empty_overview jsonb)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
 DECLARE new_id uuid;
 BEGIN
- IF lower(who)='owner' THEN RETURN NULL; END IF;
+ IF lower(who)='owner' OR journal.email_policy() THEN RETURN NULL; END IF;
  INSERT INTO journal.accounts(login,verifier) VALUES(who,pass)
  ON CONFLICT(login) DO NOTHING RETURNING id INTO new_id;
  IF new_id IS NOT NULL THEN
@@ -138,6 +140,8 @@ BEGIN
  ELSIF field='login' THEN
   IF lower(replacement)='owner' AND NOT EXISTS (SELECT 1 FROM journal.accounts WHERE id=who AND is_owner)
    THEN RETURN false; END IF;
+  IF journal.email_policy() AND position('@' IN replacement)>0 AND NOT EXISTS
+    (SELECT 1 FROM journal.accounts WHERE id=who AND verified_email=replacement) THEN RETURN false; END IF;
   UPDATE journal.accounts SET login=replacement WHERE id=who;
  ELSE
   RETURN false;
@@ -150,7 +154,7 @@ RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_tem
 DECLARE target uuid;
 BEGIN
  UPDATE journal.accounts SET verifier=new_verifier,recovery_digest=NULL
- WHERE login=who AND recovery_digest=proof RETURNING id INTO target;
+ WHERE (login=who OR verified_email=who) AND recovery_digest=proof RETURNING id INTO target;
  IF target IS NOT NULL THEN DELETE FROM journal.sessions WHERE uid=target; END IF;
  RETURN target;
 END $$;
@@ -163,4 +167,5 @@ GRANT EXECUTE ON FUNCTION journal.credentials(text),journal.register(text,text,j
  TO journal_auth;
 GRANT SELECT,UPDATE(rev,body,updated_at) ON journal.documents TO journal_app;
 GRANT SELECT,INSERT ON journal.snapshots TO journal_app;
+${mailGrants}
 `

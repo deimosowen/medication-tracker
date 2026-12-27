@@ -165,6 +165,10 @@ async function main() {
     try {
       await client.query(check ? 'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY' : 'BEGIN')
       await migrate(client)
+      if (!check && process.env.JOURNAL_MAIL_REQUIRED === 'yes') {
+        await client.query('UPDATE journal.installation SET require_email=true WHERE NOT require_email')
+        console.log('Verified email required for new registrations.')
+      }
       await client.query('COMMIT')
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {})

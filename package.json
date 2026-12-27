@@ -21,6 +21,7 @@
     "test": "node --import tsx --test test/all.ts",
     "test:ui": "playwright test",
     "test:postgres": "node scripts/test-postgres.mjs",
+    "test:mail": "node scripts/test-email.mjs",
     "import": "tsx scripts/import.ts",
     "format": "prettier --write src shared server scripts test index.html vite.config.ts playwright.config.ts"
   },

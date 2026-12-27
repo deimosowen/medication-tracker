@@ -6,7 +6,7 @@ A self-hosted medication journal with separate accounts and a PostgreSQL databas
 
 [![MedLog on desktop and a seven-day calendar on a phone](docs/images/medlog.png)](docs/images/medlog.png)
 
-Anyone can register. Every new member starts with an empty journal. All examples shown here use fictional data. The interface and spreadsheet labels are in Russian. Documentation is in English.
+Anyone can register. Deployments can require [email verification with Resend](docs/deployment.md#email-verification-and-password-resets). Every new member starts with an empty journal. All examples shown here use fictional data. The interface and spreadsheet labels are in Russian. Documentation is in English.
 
 ## Everyday use
 
@@ -42,8 +42,8 @@ Open [MedLog on this computer](http://127.0.0.1:4318/). PostgreSQL runs in its o
 ### First sign-in
 
 - **Owner** — On a fresh installation, open [Set a password](http://127.0.0.1:4318/auth/recover). Enter `owner`, the one-time code from `data/access/owner-code.txt` and a new password. After sign-in, save a new recovery code in the profile. A migrated owner may have a different login. See [migration details](docs/data-and-integrations.md).
-- **Members** — Select **Регистрация** (Register). Choose a username or email address and a password of 15 to 128 characters. Email addresses serve as identifiers. The app sends no verification or reset emails.
-- **Recovery** — In **Профиль** (Profile), generate a single-use recovery code and keep it in your password manager. Resetting or changing the password revokes all sessions and invalidates the previous code.
+- **Members** — Select **Регистрация** (Register). Choose a username or email address and a password of 15 to 128 characters. On an installation with email verification, enter your address first. Use the eight-digit code in the same form, then set a password. Without that option, an email address serves only as a login.
+- **Recovery** — In **Профиль** (Profile), generate a single-use recovery code and keep it in your password manager. If the site supports email, existing users can also link a verified address under **Почта для входа** and use **Забыли пароль?** for email recovery. Resetting or changing the password revokes all sessions and invalidates the previous backup code.
 
 On Windows, `start.bat` starts the same stack and launches the optional desktop helper when Node.js and npm are installed. For a public installation use the [HTTPS deployment guide](docs/deployment.md).
 
@@ -66,9 +66,10 @@ npm run build
 npm test
 npm run test:ui
 npm run test:postgres
+npm run test:mail
 ```
 
-Use Node.js 22 and npm for development. The browser suite uses an isolated test journal and synthetic records. It expects Edge on Windows. On Linux or macOS, install Chromium with `npx playwright install chromium` first. The test service uses port 45491. The PostgreSQL test builds a disposable Compose stack on port 45493, checks two member journals and the owner, verifies row policies and restores a database dump. It removes its own test containers and volumes when finished.
+Use Node.js 22 and npm for development. The browser suite uses an isolated test journal and synthetic records. It expects Edge on Windows. On Linux or macOS, install Chromium with `npx playwright install chromium` first. The test service uses port 45491. The PostgreSQL test builds a disposable Compose stack on port 45493, checks two member journals and the owner, verifies row policies and restores a database dump. It removes its own test containers and volumes when finished. The mail suite uses a second disposable stack on port 45494 and a mail relay with networking disabled. No provider account is needed for tests.
 
 | Directory | Contents |
 | --- | --- |

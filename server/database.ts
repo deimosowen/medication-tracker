@@ -17,6 +17,26 @@ export type Identity = {
 export type Principal = Identity & { digest: string }
 export type Credential = { id: string; verifier: string }
 export type AccountField = 'password' | 'login' | 'recovery'
+export type MailAction = 'signup' | 'reset' | 'bind'
+export type MailResult = { account_id: string; previous_email: string | null }
+export interface MailAccounts {
+  issueEmail(
+    action: MailAction,
+    address: string,
+    addressKey: string,
+    ticketHash: string,
+    codeHash: string,
+    session?: string,
+    expected?: string,
+  ): Promise<'send' | 'skip' | 'unavailable' | 'expired'>
+  completeEmail(
+    action: MailAction,
+    ticketHash: string,
+    codeHash: string,
+    session?: string,
+    verifier?: string,
+  ): Promise<MailResult | null>
+}
 export interface Accounts {
   credentials(login: string): Promise<Credential | null>
   register(login: string, verifier: string): Promise<string | null>
@@ -69,7 +89,7 @@ export interface DataStore {
   preference(kind: Setting): Promise<unknown>
   savePreference(kind: Setting, revision: number, data: unknown): Promise<unknown>
 }
-export class Database implements Accounts {
+export class Database implements Accounts, MailAccounts {
   constructor(
     readonly pool = pgPool(),
     private identityPool = pgPool('auth'),
@@ -106,6 +126,48 @@ export class Database implements Accounts {
       [],
     )
     if (!row?.ok || !auth?.ok) throw Error('Изоляция данных не включена.')
+  }
+  async mailEnabled() {
+    return (await this.first<{ enabled: boolean }>('SELECT journal.email_policy() AS enabled', [])).enabled
+  }
+  async verifiedEmail(token: string) {
+    return (
+      await this.first<{ email: string | null }>('SELECT journal.email_for_session($1) AS email', [token])
+    ).email
+  }
+  async issueEmail(
+    action: MailAction,
+    address: string,
+    addressKey: string,
+    ticketHash: string,
+    codeHash: string,
+    session?: string,
+    expected?: string,
+  ) {
+    return (
+      await this.first<{ status: 'send' | 'skip' | 'unavailable' | 'expired' }>(
+        'SELECT journal.issue_email($1,$2,$3,$4,$5,$6,$7) AS status',
+        [action, address, addressKey, ticketHash, codeHash, session ?? null, expected ?? null],
+      )
+    ).status
+  }
+  completeEmail(
+    action: MailAction,
+    ticketHash: string,
+    codeHash: string,
+    session?: string,
+    verifier?: string,
+  ) {
+    return this.first<MailResult>('SELECT * FROM journal.complete_email($1,$2,$3,$4,$5,$6,$7,$8)', [
+      action,
+      ticketHash,
+      codeHash,
+      session ?? null,
+      verifier ?? null,
+      emptyDb(),
+      blankProfile,
+      defaultDashboard,
+    ])
   }
   credentials(login: string) {
     return this.first<Credential>('SELECT * FROM journal.credentials($1)', [login])

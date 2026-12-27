@@ -34,7 +34,10 @@ for (let attempt = 0; ; attempt++) {
     await delay(1000)
   }
 }
-const { app, stop } = createApplication({ port, origin, bridge, db })
+const mailSocket = process.env.JOURNAL_MAIL_SOCKET
+if ((await db.mailEnabled()) !== !!mailSocket)
+  throw Error('Проверьте режим подтверждения адреса электронной почты.')
+const { app, stop } = createApplication({ port, origin, bridge, db, mailSocket })
 app.on('error', () => {
   console.error('Не удалось запустить журнал. Проверьте адрес и права доступа.')
   process.exitCode = 1

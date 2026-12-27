@@ -1,0 +1,42 @@
+# Optional overlay. Configure the sender and a protected key directory outside the image.
+services:
+  migrate:
+    environment:
+      JOURNAL_MAIL_REQUIRED: "yes"
+  journal:
+    environment:
+      JOURNAL_MAIL_SOCKET: /run/delivery/auth.sock
+    volumes:
+      - "${JOURNAL_MAIL_RUN:-delivery}:/run/delivery:ro"
+    depends_on:
+      mailer:
+        condition: service_started
+  mailer:
+    image: "${JOURNAL_MAIL_IMAGE:-medication-tracker-journal:latest}"
+    pull_policy: never
+    user: "${JOURNAL_UID:-1000}:${JOURNAL_GID:-1000}"
+    init: true
+    command: ["node", "build/server/mailer.js"]
+    environment:
+      JOURNAL_SENDER: "${JOURNAL_SENDER:?Set the verified sender address}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks: [outbound]
+    volumes:
+      - "${JOURNAL_MAIL_RUN:-delivery}:/run/delivery"
+      - "${JOURNAL_MAIL_DIR:-./data/mail}:/run/provider:ro"
+    restart: unless-stopped
+    mem_limit: 128m
+    pids_limit: 48
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /run/delivery/auth.sock"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 12s
+volumes:
+  delivery:
+networks:
+  outbound:

@@ -2,9 +2,11 @@
 
 ## Accounts and storage
 
-A fresh installation provisions one owner. Registration always creates a regular member. Each account owns a versioned journal, a profile and an overview document in PostgreSQL. Documents are stored as JSONB with a user ID, document kind and revision. The journal includes the catalog, schedules, inventory, notes, results and import history. Profile contact details are independent of sign-in. Clearing them preserves the account.
+A fresh installation provisions one owner. Registration always creates a regular member. Each account owns a versioned journal, a profile and an overview document in PostgreSQL. Documents are stored as JSONB with a user ID, document kind and revision. The journal includes the catalog, schedules, inventory, notes, results and import history. Profile contact details are independent of sign-in. Only an address confirmed through the separate security flow can receive a reset code. Clearing them preserves the account.
 
 Each write checks its revision and the authenticated session. If a different tab changed the document, reload before trying again. A session marker protects a stale tab after an account switch. The calendar view and layout preferences use separate browser keys for each account.
+
+When the optional mail overlay is enabled, the isolated mailer sends a destination address, a purpose-specific message and an expiring code to Resend over HTTPS. Security notifications omit the code. The provider receives no journal content, passwords or recovery codes. Pending address records expire after ten minutes and are removed on later requests. Hashed delivery limits use a rolling 24-hour window. Backups can retain older records.
 
 The first edit of the day and each import, sync or restore save the previous journal. Each account retains up to 30 new snapshots with a combined storage target of 100 MiB. Imported historical backups are retained separately. The journal size limit is 10 MiB per member and 40 MiB for the owner. Snapshots share the database volume. Keep separate protected [database backups](deployment.md#backup-and-recovery).
 

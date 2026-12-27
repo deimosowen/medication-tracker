@@ -14,16 +14,18 @@ import { previewSheet } from './sheet-process.js'
 import { readSheet, applySheet } from './sheet.js'
 import { bridgeReady, requestResults } from './bridge.js'
 import { mapCabinet, mergeCabinet } from '../shared/labs.js'
+import { mailService, relayClient } from './mail.js'
 import { createAuth } from './auth.js'
 import { loginSession } from './login-session.js'
 
-type Config = { port: number; bridge?: string; origin?: string } & (
+type Config = { port: number; bridge?: string; origin?: string; mailSocket?: string } & (
   { db: Database; fixture?: never } | { fixture: DataStore; db?: never }
 )
-export function createApplication({ port, origin, bridge, db, fixture }: Config) {
+export function createApplication({ port, origin, bridge, db, fixture, mailSocket }: Config) {
   const root = path.resolve('dist')
   const remote = !!origin
-  const auth = db ? createAuth(origin ?? 'http://127.0.0.1:' + port, db) : null
+  const mail = db && mailSocket ? mailService(db, relayClient(mailSocket)) : undefined
+  const auth = db ? createAuth(origin ?? 'http://127.0.0.1:' + port, db, mail) : null
   const reserve = requestLimits()
   const cabinetDir = bridge
   const hosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`])
@@ -148,7 +150,13 @@ export function createApplication({ port, origin, bridge, db, fixture }: Config)
       try {
         const store = fixture ?? db!.forUser(user!)
         if (req.method === 'GET' && p === '/api/account' && user)
-          return send(res, 200, { login: user.login, owner: user.owner, recovery: user.recovery })
+          return send(res, 200, {
+            login: user.login,
+            owner: user.owner,
+            recovery: user.recovery,
+            mailEnabled: !!mail,
+            verifiedEmail: mail ? await db!.verifiedEmail(user.digest) : null,
+          })
         if (req.method === 'GET' && p === '/api/data') return send(res, 200, await store.read())
         if (p === '/api/profile' || p === '/api/overview') {
           const kind = p === '/api/profile' ? 'profile' : 'overview'

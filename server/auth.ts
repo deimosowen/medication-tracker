@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { isMailForm, mailPost, mailFinish } from './mail-forms.js'
+import type { MailService } from './mail.js'
 import { authPage, type FormKind, type PageOptions } from './auth-page.js'
 import {
   createVerifier,
@@ -34,8 +36,8 @@ async function parse(req: IncomingMessage) {
   if (new Set(form.keys()).size !== form.size) return null
   return form
 }
-type Limits = { until: number; attempts: number; registrations: number; pending: number }
-export function createAuth(origin: string, accounts: Accounts) {
+type Limits = { until: number; attempts: number; registrations: number; pending: number; letters: number }
+export function createAuth(origin: string, accounts: Accounts, mail?: MailService) {
   const base = new URL(origin)
   const local = base.protocol === 'http:' && base.hostname === '127.0.0.1'
   if ((!local && base.protocol !== 'https:') || origin !== base.origin)
@@ -68,7 +70,7 @@ export function createAuth(origin: string, accounts: Accounts) {
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
     })
-    res.end(authPage({ ...options, kind, nonce, local }))
+    res.end(authPage({ ...options, kind, nonce, local, mailEnabled: !!mail }))
     return false
   }
   const allowedHost = (host?: string) => host === base.host || (local && host === 'localhost:' + base.port)
@@ -116,29 +118,48 @@ export function createAuth(origin: string, accounts: Accounts) {
       return redirect(res, '/?exit', '')
     }
     const route = authRoute ? path.slice(6) : ''
-    const profileAction = route === 'password' || route === 'rename' || route === 'recovery'
-    const publicAction = route === 'login' || route === 'register' || route === 'recover'
+    const mailForm = mail && isMailForm(route) ? route : null
+    const profileMail = mailForm === 'email' || mailForm === 'verify-email'
+    const profileAction = route === 'password' || route === 'rename' || route === 'recovery' || profileMail
+    const publicAction =
+      route === 'login' || route === 'register' || route === 'recover' || (!!mailForm && !profileMail)
     if (authRoute && !profileAction && !publicAction) return jsonError(res, 404)
     if (publicAction && user) return redirect(res, '/')
     if (profileAction && !user) return post ? jsonError(res, 401, 'Войдите снова.') : redirect(res, '/')
-    if (!post && publicAction) return page(res, route)
+    if (!post && mailForm && Object.hasOwn(mailFinish, mailForm)) {
+      const dest = mailForm === 'verify' ? 'register' : mailForm === 'reset' ? 'forgot' : 'email'
+      return redirect(res, '/auth/' + dest)
+    }
+    if (!post && publicAction) return page(res, route as FormKind)
     if (!post && profileAction)
-      return page(res, route, 200, { context: user!.context, login: route === 'rename' ? user!.login : '' })
+      return page(res, route as FormKind, 200, {
+        context: user!.context,
+        login: route === 'rename' ? user!.login : '',
+      })
     if (post && (publicAction || profileAction)) {
       const kind = route as FormKind
+      const registering = mail ? route === 'verify' : route === 'register'
+      const initialKind =
+        mailForm && Object.hasOwn(mailFinish, mailForm)
+          ? mailForm === 'verify'
+            ? 'register'
+            : mailForm === 'reset'
+              ? 'forgot'
+              : 'email'
+          : kind
       const address = local
         ? (req.socket.remoteAddress ?? 'local')
         : String(req.headers['x-real-ip'] ?? 'proxy')
       for (const [k, lim] of ipLimits) if (lim.until <= now) ipLimits.delete(k)
       const limit = () => {
         res.setHeader('Retry-After', '900')
-        return page(res, kind, 429, {
+        return page(res, initialKind, 429, {
           message: 'Слишком много попыток. Попробуйте через 15 минут.',
           context: user?.context,
         })
       }
       const blocked = (v?: Limits) =>
-        !!v && (v.attempts >= 6 || (route === 'register' && v.registrations + v.pending >= 5))
+        !!v && (v.attempts >= 6 || (registering && v.registrations + v.pending >= 5))
       if (blocked(ipLimits.get(address))) return limit()
       const form = await parse(req)
       if (!form) return jsonError(res, 400, 'Проверьте поля формы.')
@@ -148,12 +169,13 @@ export function createAuth(origin: string, accounts: Accounts) {
         attempts: 0,
         registrations: 0,
         pending: 0,
+        letters: 0,
         until: now + 15 * 60_000,
       }
       if (blocked(attempts) || (!ipLimits.has(address) && ipLimits.size >= 15000)) return limit()
       if (busy >= 2) {
         res.setHeader('Retry-After', '3')
-        return page(res, kind, 503, {
+        return page(res, initialKind, 503, {
           message: 'Сейчас выполняется несколько входов. Повторите через пару секунд.',
           context: user?.context,
         })
@@ -170,17 +192,37 @@ export function createAuth(origin: string, accounts: Accounts) {
       const invalid = 'Неверный логин или пароль.'
       const invalidRecovery = 'Проверьте логин и резервный код.'
       const taken = 'Этот логин недоступен. Выберите другой.'
-      if (route === 'register' || route === 'rename') {
+      if ((route === 'register' && !mail) || route === 'rename') {
+        if (mail && route === 'rename' && login.includes('@'))
+          return error('Для привязки почты выберите «Почта для входа» в профиле.')
         if (!login) return error('Проверьте формат логина или адрес почты.')
         if (login === 'owner' && !user?.owner) return error(taken)
       }
-      if (route === 'register' || route === 'password' || route === 'recover') {
+      if ((route === 'register' && !mail) || route === 'password' || route === 'recover') {
         if (!suitable(password)) return error('Пароль должен содержать от 15 до 128 символов.')
         if (password !== form.get('confirm')) return error('Пароли не совпадают.')
       }
-      if (route === 'register') attempts.pending++
+      if (registering) attempts.pending++
       busy++
       try {
+        const signIn = async (id: string, verifier: string) => {
+          const token = randomBytes(32).toString('base64url')
+          if (!(await accounts.start(id, verifier, digest(token))))
+            return page(res, 'login', 401, { message: 'Войдите заново.' })
+          return redirect(res, registering ? '/#/profile' : '/', token)
+        }
+        if (mailForm && mail)
+          return await mailPost(mailForm, form, {
+            mail,
+            accounts,
+            res,
+            user,
+            page,
+            redirect,
+            forget,
+            signIn,
+            limited: attempts,
+          })
         if (route === 'recover') {
           const code = form.get('code')?.trim() ?? ''
           if (!login || !/^[a-zA-Z0-9_-]{32}$/.test(code)) return error(invalidRecovery, 400, true)
@@ -225,13 +267,10 @@ export function createAuth(origin: string, accounts: Accounts) {
           id = found.id
           verifier = found.verifier
         }
-        const token = randomBytes(32).toString('base64url')
-        if (!(await accounts.start(id, verifier, digest(token)))) return error(invalid, 401, true)
-
-        return redirect(res, route === 'register' ? '/#/profile' : '/', token)
+        return await signIn(id, verifier)
       } finally {
         busy--
-        if (route === 'register') attempts.pending--
+        if (registering) attempts.pending--
       }
     }
     if (!user) {
