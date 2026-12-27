@@ -726,6 +726,7 @@
   .agenda .entryLine.planned .rowActions {
     flex: 1 0 100%;
     width: 100%;
+    margin: 0;
     padding-left: 51px;
     justify-content: flex-start;
     gap: 8px;

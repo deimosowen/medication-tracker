@@ -299,3 +299,33 @@ test('Из настроек можно выбрать показатели и с
   expect((await get(request, 'overview')).value).toEqual({ showLevel: false, indicators: ['FERR'] })
   expect(await page.evaluate(() => document.body.style.overflow)).toBe('')
 })
+
+test('Кнопки приёма остаются в пределах расписания на телефоне, планшете и компьютере', async ({
+  page,
+  request,
+}) => {
+  const data = examples()
+  data.entries.push({ ...newEntry('h', at), time: '12:00', state: 'planned', amount: 42 })
+  await set(request, 'restore', data)
+  await home(page)
+  await page.evaluate(() => document.fonts.ready)
+  const actions = page.locator('.agenda .entryLine.planned .rowActions')
+  await expect(actions.getByRole('button')).toHaveCount(3)
+  for (const width of [
+    320, 375, 425, 426, 430, 480, 520, 540, 560, 680, 765, 766, 800, 801, 844, 960, 961, 1024, 1090, 1136,
+    1366,
+  ]) {
+    await page.setViewportSize({ width, height: width === 844 ? 390 : 800 })
+    const fits = await actions.evaluate((row) => {
+      const card = row.closest('.todayBox')!.getBoundingClientRect()
+      return (
+        document.documentElement.scrollWidth <= window.innerWidth &&
+        Array.from(row.querySelectorAll('button')).every((btn) => {
+          const box = btn.getBoundingClientRect()
+          return box.width > 0 && box.left >= card.left && box.right <= card.right
+        })
+      )
+    })
+    expect(fits, 'Ширина ' + width).toBe(true)
+  }
+})
