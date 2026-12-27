@@ -39,6 +39,18 @@ export function createApplication({ port, origin, bridge, db, fixture, mailSocke
     '.txt': 'text/plain; charset=utf-8',
     '.png': 'image/png',
   }
+  // Only these exact icon paths are public. Fonts, scripts and account data still need a session.
+  const icons = new Map([
+    ['/icon.svg', 'image/svg+xml'],
+    ['/favicon.ico', 'image/x-icon'],
+    ['/apple-touch-icon.png', 'image/png'],
+  ])
+  function serveIcon(pathname: string, res: ServerResponse) {
+    const mime = icons.get(pathname)
+    if (!mime) return false
+    send(res, 200, fs.readFileSync(path.join(root, pathname)), mime)
+    return true
+  }
   function send(
     res: ServerResponse,
     status: number,
@@ -129,10 +141,11 @@ export function createApplication({ port, origin, bridge, db, fixture, mailSocke
       return send(res, 200, { app: 'medication-tracker' })
     }
     if (auth) {
-      if (!(await auth(req, res))) return
+      if (!(await auth(req, res, serveIcon))) return
     } else if (!hosts.has(host)) throw fail('Доступ только с этого компьютера', 403)
     const expectedOrigin = origin ?? `http://${host}`
     const url = new URL(req.url ?? '/', expectedOrigin)
+    if (!auth && (req.method === 'GET' || req.method === 'HEAD') && serveIcon(url.pathname, res)) return
     const p = decodeURIComponent(url.pathname)
     const user = auth?.user(req)
     if (auth && !user) throw fail('Войдите в журнал.', 401)

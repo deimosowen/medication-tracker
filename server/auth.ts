@@ -68,7 +68,7 @@ export function createAuth(origin: string, accounts: Accounts, mail?: MailServic
     const nonce = randomBytes(18).toString('base64')
     res.writeHead(status, {
       'Content-Type': 'text/html; charset=utf-8',
-      'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+      'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
     })
     res.end(authPage({ ...options, kind, nonce, local, mailEnabled: !!mail }))
     return false
@@ -82,7 +82,11 @@ export function createAuth(origin: string, accounts: Accounts, mail?: MailServic
   function forget(id: string) {
     for (const [hash, who] of viewers) if (who.id === id) viewers.delete(hash)
   }
-  async function authorize(req: IncomingMessage, res: ServerResponse) {
+  async function authorize(
+    req: IncomingMessage,
+    res: ServerResponse,
+    serveIcon?: (pathname: string, response: ServerResponse) => boolean,
+  ) {
     res.setHeader('Cache-Control', 'private, no-store, max-age=0')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('X-Frame-Options', 'DENY')
@@ -92,12 +96,14 @@ export function createAuth(origin: string, accounts: Accounts, mail?: MailServic
       return jsonError(res, 403)
     const expected = local ? 'http://' + req.headers.host : origin
     const post = req.method === 'POST'
-    if (req.method !== 'GET' && !post) return jsonError(res, 405)
+    if (req.method !== 'GET' && req.method !== 'HEAD' && !post) return jsonError(res, 405)
     if ((post || req.headers.origin !== undefined) && req.headers.origin !== expected)
       return jsonError(res, 403)
     const url = new URL(req.url, expected)
     if (url.origin !== expected) return jsonError(res, 403)
     const path = url.pathname
+    if (!post && serveIcon?.(path, res)) return false
+    if (req.method === 'HEAD') return jsonError(res, 405)
     const key = cookie(req)
     const now = Date.now()
     for (const [k, s] of viewers) if (s.expires <= now) viewers.delete(k)

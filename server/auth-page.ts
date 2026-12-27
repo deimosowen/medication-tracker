@@ -154,12 +154,15 @@ export function authPage({
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f5f6fa">
-<title>${title[kind]} · MedLog</title><link rel="icon" href="data:,">
+<title>${title[kind]} · MedLog</title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48" />
+<link rel="icon" href="/icon.svg?v=2" type="image/svg+xml" sizes="any" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
 <style nonce="${nonce}">
 *{box-sizing:border-box}
 body{display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:32px 16px;margin:0;font:15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;color:#1b2342;background:radial-gradient(ellipse at 10% 12%,#e0e6ff,transparent 58%),radial-gradient(ellipse at 95% 100%,#e1f4ef,transparent 45%),#f5f6fa}
 main{width:min(100%,448px);min-width:0;padding:clamp(22px,6vw,36px);background:white;border:1px solid #e3e7f2;border-radius:26px;box-shadow:0 18px 70px #28396f13}
-header{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:720;letter-spacing:-.7px}header svg{filter:drop-shadow(0 3px 4px #4357d626)}
+header{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:720;letter-spacing:-.7px}header img{filter:drop-shadow(0 3px 4px #4357d626)}
 h1{font-size:27px;letter-spacing:-.85px;line-height:1.2;margin:26px 0 9px}p{color:#5d6984;margin:0 0 18px;font-size:14px}
 label{display:block;font-weight:600;margin:15px 0 6px;font-size:14px}
 input,button{font:inherit}input{color:inherit;min-width:0;width:100%;height:48px;padding:12px 14px;border:1px solid #d5daea;border-radius:12px;font-size:16px;background:#fcfdff}
@@ -184,7 +187,7 @@ aside{font-size:13px;padding:13px 15px;border-radius:13px;background:#f1f3ff;col
 .resend button:disabled{color:#637290;cursor:default}.resend+footer,footer+footer{margin-top:8px}button.submit:disabled{opacity:.7}
 </style></head>
 <body><main>
-<header><svg viewBox="0 0 40 40" width="38" height="38" fill="none" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#4357d6"/><path d="M6 22h7l4-11 7 18 3-7h7" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>MedLog</header>
+<header><img src="/icon.svg?v=2" width="38" height="38" alt="">MedLog</header>
 ${loginPage ? `<nav aria-label="Доступ к журналу"><a href="/auth/login" ${kind === 'login' ? 'aria-current="page"' : ''}>Вход</a><a href="/auth/register" ${kind === 'register' || kind === 'verify' ? 'aria-current="page"' : ''}>Регистрация</a></nav>` : ''}
 
 ${step}

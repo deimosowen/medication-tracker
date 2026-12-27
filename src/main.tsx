@@ -106,7 +106,7 @@ function Sidebar() {
   }
   const brand = (
     <a className="brand" href="#/home" onClick={() => setExpanded(false)}>
-      <img src="/icon.svg" width={37} height={37} alt="" />
+      <img src="/icon.svg?v=2" width={37} height={37} alt="" />
       MedLog
     </a>
   )

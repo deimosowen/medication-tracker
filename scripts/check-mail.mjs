@@ -65,6 +65,27 @@ async function open(width) {
   return p
 }
 async function screen(p, name) {
+  const logo = p.locator('header > img:visible, .brand > img:visible').first()
+  await logo.waitFor()
+  await logo.evaluate((img) => img.decode())
+  assert.equal(await logo.evaluate((img) => img.naturalWidth), 48, 'logo ' + name)
+  assert.deepEqual(
+    await p.evaluate(async () =>
+      Promise.all(
+        Array.from(
+          document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]'),
+          async (link) => {
+            const icon = new Image()
+            icon.src = link.href
+            await icon.decode()
+            return icon.naturalWidth > 0 && icon.naturalWidth === icon.naturalHeight
+          },
+        ),
+      ),
+    ),
+    [true, true, true],
+    'icons ' + name,
+  )
   await p.evaluate(() => document.fonts.ready)
   assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'width ' + name)
   if (process.argv.includes('--pictures'))
@@ -103,6 +124,28 @@ try {
     guest = await open(1366),
     owner = await open(360),
     other = await open(320)
+  // Only the three icons should be readable before login, including requests without cookies.
+  for (const [file, type] of [
+    ['icon.svg', 'image/svg+xml'],
+    ['favicon.ico', 'image/x-icon'],
+    ['apple-touch-icon.png', 'image/png'],
+  ]) {
+    const url = '/' + file
+    const response = await member.request.get(url + '?v=2')
+    assert.equal(response.status(), 200)
+    assert.equal(response.headers()['content-type'], type)
+    assert.equal(response.headers()['set-cookie'], undefined)
+    assert.deepEqual(await response.body(), readFileSync('public/' + file))
+    assert.equal((await member.request.head(url)).status(), 200)
+  }
+  for (const path of [
+    '/assets/example.js',
+    '/other.svg',
+    '/fonts/golos-text-cyrillic-wght-normal.woff2',
+    '/api/profile',
+  ]) {
+    assert.equal((await member.request.get(path)).status(), 401, path)
+  }
   await member.goto('/auth/register')
   assert.equal(await member.locator('#password').count(), 0)
   await screen(member, 'register')
@@ -123,6 +166,12 @@ try {
   const who = await account(member)
   assert(who.verifiedEmail === first && who.owner === false && who.login === first)
   await screen(member, 'member')
+  for (const font of ['cyrillic', 'latin']) {
+    const file = 'fonts/golos-text-' + font + '-wght-normal.woff2'
+    const response = await member.request.get('/' + file)
+    assert.equal(response.status(), 200)
+    assert.deepEqual(await response.body(), readFileSync('public/' + file))
+  }
   await form(guest, 'verify', { ticket: firstTicket, otp: signup, ...pair(secret) }, 400)
   await submit(other, 'register', { email: first }, 200)
   assert.equal(await other.locator('#otp').count(), 1)

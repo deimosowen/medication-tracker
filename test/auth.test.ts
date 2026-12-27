@@ -6,6 +6,7 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
+import { authPage, type FormKind } from '../server/auth-page.js'
 import type { Accounts } from '../server/database.js'
 import { createAuth, createVerifier } from '../server/auth.js'
 
@@ -256,4 +257,33 @@ test('Не позднее седьмого неверного пароля с о
     assert.equal(status, 401)
   }
   assert.fail('Сервер позволил больше шести попыток с одного адреса')
+})
+
+test('Все формы входа и восстановления используют те же иконки, что и журнал', () => {
+  const links = (html: string) =>
+    [...html.matchAll(/<link rel="(?:apple-touch-)?icon" href="([^"]+)"/g)].map((m) => m[1])
+  const expected = links(fs.readFileSync('index.html', 'utf8'))
+  assert.deepEqual(
+    expected.map((s) => s.split('?')[0]),
+    ['/favicon.ico', '/icon.svg', '/apple-touch-icon.png'],
+  )
+  const kinds: FormKind[] = [
+    'login',
+    'register',
+    'password',
+    'rename',
+    'recover',
+    'recovery',
+    'issued',
+    'email',
+    'verify-email',
+    'forgot',
+    'reset',
+    'verify',
+  ]
+  for (const kind of kinds) {
+    const html = authPage({ kind, nonce: 'test', mailEnabled: true })
+    assert.deepEqual(links(html), expected, kind)
+    assert.ok(html.includes('<header><img src="' + expected[1] + '"'), kind)
+  }
 })

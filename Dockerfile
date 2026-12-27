@@ -8,7 +8,8 @@ COPY public/ public/
 COPY src/ src/
 COPY server/ server/
 COPY shared/ shared/
-RUN npm run build && npm prune --omit=dev --offline --no-audit --no-fund
+# Vite retains permissions when it copies public files from a private build context.
+RUN npm run build && chmod -R a+rX dist && npm prune --omit=dev --offline --no-audit --no-fund
 
 FROM node:22-alpine
 ENV NODE_ENV=production PORT=4318 JOURNAL_CONTAINER=1
@@ -19,6 +20,7 @@ COPY --from=builder /app/dist ./dist
 COPY package.json ./
 RUN mkdir -p /run/delivery && chown node:node /run/delivery && chmod 0700 /run/delivery
 USER node
+RUN node -e "const fs = require('node:fs'); for (const file of fs.readdirSync('dist', { recursive: true })) fs.accessSync('dist/' + file, fs.constants.R_OK)"
 EXPOSE 4318
 HEALTHCHECK --interval=15s --timeout=6s --start-period=25s --retries=3 CMD ["node","build/server/health.js"]
 CMD ["node", "build/server/main.js"]
