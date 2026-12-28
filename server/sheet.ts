@@ -1,3 +1,4 @@
+import { instance, type ImportSettings } from './instance.js'
 import ExcelJS from 'exceljs'
 import {
   type Db,
@@ -48,8 +49,24 @@ function parseEntry(raw: string, header: string) {
     : null
   return { name, unit, amount, known: (!!match && !!amount) || /^при[её]м$/i.test(txt) }
 }
-export function identifyDrug(name: string, unit: Drug['unit'] | null, index: number): Drug {
+export function identifyDrug(
+  name: string,
+  unit: Drug['unit'] | null,
+  index: number,
+  options: ImportSettings = instance.imports,
+): Drug {
   const k = normalize(name)
+  const preset = options.presets.find((p) => normalize(p.name) === k)
+  if (preset)
+    return {
+      ...preset,
+      name,
+      aliases: [...preset.aliases],
+      id: uid(),
+      unit: unit ?? preset.unit,
+      note: '',
+      archived: false,
+    }
   const form = /^(анастразол|анастрозол)$/.test(k)
     ? 'tablet'
     : /^(энантат|пропионат|мастерон( пропионат)?)$/.test(k)
@@ -66,14 +83,22 @@ export function identifyDrug(name: string, unit: Drug['unit'] | null, index: num
     archived: false,
   }
 }
-export async function readSheet(input: Buffer, db: Db, asOf = today()): Promise<Preview> {
+export async function readSheet(
+  input: Buffer,
+  db: Db,
+  asOf = today(),
+  options: ImportSettings = instance.imports,
+): Promise<Preview> {
   const workbook = new ExcelJS.Workbook()
   try {
     await workbook.xlsx.load(input as unknown as ExcelJS.Buffer)
   } catch {
     throw Error('Не удалось прочитать XLSX. Сохраните таблицу в формате Microsoft Excel.')
   }
-  const sheet = workbook.worksheets.find((s) => normalize(s.name) === 'приемы') ?? workbook.worksheets[0]
+  const tabs = new Map(workbook.worksheets.map((s) => [normalize(s.name), s]))
+  const sheet =
+    [...options.sheets, 'Приёмы'].map((name) => tabs.get(normalize(name))).find(Boolean) ??
+    workbook.worksheets[0]
   if (!sheet || normalize(sheet.getCell('A1').text) !== 'дата')
     throw Error('В ячейке A1 ожидается заголовок «Дата»')
   if (sheet.rowCount > 30000 || sheet.columnCount > 120) throw Error('Слишком большая таблица для импорта')
@@ -88,9 +113,15 @@ export async function readSheet(input: Buffer, db: Db, asOf = today()): Promise<
   }
   const drugs = new Map<string, Drug>()
   for (const d of db.drugs) for (const n of [d.name, ...d.aliases]) drugs.set(normalize(n), d)
-  const existing = new Map(db.entries.filter((e) => !!e.sourceKey).map((e) => [e.sourceKey, e]))
-  const visits = new Map(db.visits.map((v) => [v.sourceKey, v]))
-  const ignored = new Set(db.ignoredKeys)
+  // Match previous keys for imported rows and deletion markers without rewriting stored IDs.
+  const known = new Set([...options.previousSources, 'medication'])
+  const keyOf = (value: string) => {
+    const sep = value.indexOf('|')
+    return sep > 0 && known.has(value.slice(0, sep)) ? options.source + value.slice(sep) : value
+  }
+  const existing = new Map(db.entries.filter((e) => !!e.sourceKey).map((e) => [keyOf(e.sourceKey), e]))
+  const visits = new Map(db.visits.map((v) => [keyOf(v.sourceKey), v]))
+  const ignored = new Set(db.ignoredKeys.map(keyOf))
   const headers: string[] = []
   sheet.getRow(1).eachCell((c, i) => {
     headers[i] = c.text.trim()
@@ -117,7 +148,7 @@ export async function readSheet(input: Buffer, db: Db, asOf = today()): Promise<
         preview.unrecognized.push(`${c.address} · нет заголовка`)
         continue
       }
-      const sourceKey = `medication|${date}|${normalize(head)}`
+      const sourceKey = `${options.source}|${date}|${normalize(head)}`
       if (ignored.has(sourceKey)) {
         preview.skipped++
         continue
@@ -148,8 +179,10 @@ export async function readSheet(input: Buffer, db: Db, asOf = today()): Promise<
       const k = normalize(name)
       let drug = drugs.get(k)
       if (!drug) {
-        drug = identifyDrug(name, unit, drugs.size)
+        drug = identifyDrug(name, unit, drugs.size, options)
+        drug.aliases = drug.aliases.filter((a) => !drugs.has(normalize(a)))
         drugs.set(k, drug)
+        for (const alias of drug.aliases) drugs.set(normalize(alias), drug)
         preview.drugs.push(drug)
       }
       if (unit && drug.unit !== unit) {

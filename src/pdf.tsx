@@ -1,11 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { FileUp, LoaderCircle } from 'lucide-react'
-import { type Lab, normalize } from '../shared/model'
-import { parseRef, matchesLab, sameResult } from '../shared/labs'
-import { type Mark, readTextPages } from '../shared/pdf'
+import { type Mark, readTextPages, reviewPdf } from '../shared/pdf'
+import { visitIndex } from '../shared/lab-visits'
 import { DateField, Form, Hint, Modal, message, useApp } from './core'
 
-async function readFile(file: File, labs: Lab[]) {
+async function readFile(file: File) {
   if (file.size > 20 * 1024 * 1024) throw Error('Максимальный размер бланка — 20 МБ')
   const [pdf, worker] = await Promise.all([
     import('pdfjs-dist'),
@@ -37,7 +36,7 @@ async function readFile(file: File, labs: Lab[]) {
   } finally {
     await task.destroy()
   }
-  return readTextPages(pages, labs)
+  return readTextPages(pages)
 }
 export function PdfModal() {
   const { db, at, save } = useApp()
@@ -52,29 +51,21 @@ export function PdfModal() {
     setReport(null)
     setExclude([])
     try {
-      setReport(await readFile(f, db.labs))
+      setReport(await readFile(f))
     } catch (e) {
       setError(message(e))
     } finally {
       setProgress(false)
     }
   }
-  const normalized = (report?.rows ?? []).map((l) => ({
-    ...l,
-    date: report!.date,
-    code: db.labs.find((g) => normalize(g.name) === normalize(l.name) && g.code)?.code ?? '',
-  }))
-  const dup = normalized.map((l, i) =>
-    [...db.labs, ...normalized.slice(0, i).filter((x) => !exclude.includes(x.id))].find((x) =>
-      matchesLab(x, l),
-    ),
+  const { rows, selected } = useMemo(
+    () => (report ? reviewPdf(report, db.labs, exclude) : { rows: [], selected: [] }),
+    [report, db.labs, exclude],
   )
-  const differs = normalized.map((l, i) => dup[i] && !sameResult(dup[i]!, l))
-  const selected = normalized.filter((l, i) => !exclude.includes(l.id) && !dup[i])
   const submit = () => {
     if (!selected.length || !report?.date) throw Error('Укажите дату и выберите новые строки')
-    const visit = db.visits.find((v) => v.date === report.date)
-    const labs = selected.map((l) => ({ ...l, ...parseRef(l.ref), visitId: visit?.id ?? null }))
+    const visitId = visitIndex(db.visits).get(report.date)?.id ?? null
+    const labs = selected.map((l) => ({ ...l, visitId }))
     return save({ put: { labs } }, `Добавлено результатов · ${labs.length}`)
   }
   return (
@@ -109,9 +100,15 @@ export function PdfModal() {
               Сверьте с оригиналом названия, значения, единицы и референсы. Распознавание может пропустить
               строки. {report.missingPages > 0 ? 'Без таблицы страниц — ' + report.missingPages + '. ' : ''}
               {report.ambiguous > 0 ? 'Не разобрано строк — ' + report.ambiguous + '. ' : ''}Совпадений,
-              исключённых из импорта — {dup.filter(Boolean).length}.
+              исключённых из импорта — {rows.filter((row) => row.duplicate).length}.
             </Hint>
-            {differs.some(Boolean) && (
+            {rows.some((row) => row.ambiguous) && (
+              <Hint>
+                Одному названию соответствуют разные коды. Такие строки будут сохранены без кода. Проверьте,
+                нет ли их в журнале.
+              </Hint>
+            )}
+            {rows.some((row) => row.differs) && (
               <Hint tone="warn">
                 В журнале есть совпадения с другим значением. Эти строки исключены. Сверьте номер заказа и
                 дату, затем проверьте исходные результаты.
@@ -125,12 +122,12 @@ export function PdfModal() {
             />
             <div className="pdfGrid">
               {report.rows.map((l, i) => (
-                <div key={l.id} className={dup[i] ? 'duplicate' : ''}>
+                <div key={l.id} className={rows[i].duplicate ? 'duplicate' : ''}>
                   <input
                     type="checkbox"
                     aria-label="Включить строку"
-                    disabled={!!dup[i]}
-                    checked={!dup[i] && !exclude.includes(l.id)}
+                    disabled={!!rows[i].duplicate}
+                    checked={rows[i].included}
                     onChange={(e) =>
                       setExclude(e.target.checked ? exclude.filter((x) => x !== l.id) : [...exclude, l.id])
                     }
@@ -150,13 +147,15 @@ export function PdfModal() {
                     </label>
                   ))}
                   <small>
-                    {differs[i]
-                      ? 'В журнале ' + dup[i]?.value
-                      : dup[i]
+                    {rows[i].differs
+                      ? 'В журнале ' + rows[i].duplicate?.value
+                      : rows[i].duplicate
                         ? 'Уже есть'
-                        : l.flag
-                          ? 'Отметка *'
-                          : ''}
+                        : rows[i].ambiguous
+                          ? 'Без кода'
+                          : l.flag
+                            ? 'Отметка *'
+                            : ''}
                   </small>
                 </div>
               ))}

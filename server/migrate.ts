@@ -1,3 +1,4 @@
+import { instance } from './instance.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
@@ -8,11 +9,11 @@ import { emptyDb } from '../shared/model.js'
 import { blankProfile, defaultDashboard, dashboardSchema, profileSchema } from '../shared/preferences.js'
 import { createVerifier, loginName, recoveryCode, recoveryDigest, verifierPattern } from './credentials.js'
 import { pgPool, secret } from './database.js'
-import { schema } from './schema.js'
+import { migrateSchema, verifySchema } from './migrations.js'
 import { validate } from './store.js'
 
 const legacy = process.env.LEGACY_DIR ?? '/legacy'
-const oldFile = path.join(legacy, 'journal.json')
+const oldFile = path.join(legacy, instance.legacyFile)
 const access = process.env.OWNER_VERIFIER_FILE
 const setup = path.join('/bootstrap', 'owner-code.txt')
 const check = process.argv.includes('--verify')
@@ -73,11 +74,15 @@ async function provision(c: PoolClient) {
    EXECUTE format('ALTER ROLE ${roleName} PASSWORD %L',current_setting('journal.provisioning'));
    END $block$`)
   }
-  await c.query(schema)
 }
 async function migrate(c: PoolClient) {
   await c.query('SELECT pg_advisory_xact_lock(426021,1)')
-  if (!check) await provision(c)
+  if (check) await verifySchema(c)
+  else {
+    await provision(c)
+    await migrateSchema(c)
+  }
+  // This version identifies the owner installation format, independent of SQL migrations.
   const existing = (await c.query('SELECT version,owner_id FROM journal.installation')).rows
   if (existing.length > 1 || (existing.length && existing[0].version !== 1)) throw Error('version')
   if (existing.length && !check) {
@@ -184,7 +189,7 @@ main().catch((e) => {
   // Do not log query parameters, values, names or PG error details.
   const safe =
     e instanceof Error &&
-    /^(owner credential|invalid source|settings conversion|setup|role|version|incomplete|not initialized|missing source|journal conversion|owner mismatch|setup mismatch|document version|document mismatch|snapshot mismatch|snapshot count)$/.test(
+    /^(owner credential|invalid source|settings conversion|setup|role|version|migration history|incomplete|not initialized|missing source|journal conversion|owner mismatch|setup mismatch|document version|document mismatch|snapshot mismatch|snapshot count)$/.test(
       e.message,
     )
       ? e.message

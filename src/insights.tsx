@@ -27,7 +27,8 @@ import {
   type TestosteroneReport,
   type Preferences,
 } from '../shared/testosterone'
-import { factLabels, type QualityFact } from '../shared/quality'
+import type { Insights as InsightResult } from '../shared/contracts'
+import { factLabels } from '../shared/quality'
 import {
   Button,
   CheckField,
@@ -587,7 +588,7 @@ const notes: Record<string, string> = {
 
 function QwenPanel({ day, prefs }: { day: string; prefs: Preferences }) {
   const { db, nav } = useApp()
-  const [result, setResult] = useState<{ focus: string[]; facts: QualityFact[] } | null>(null)
+  const [result, setResult] = useState<InsightResult | null>(null)
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('')
   async function run() {

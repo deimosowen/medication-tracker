@@ -1,3 +1,5 @@
+import { journalName, namespace } from './instance'
+import { journalMoment } from '../shared/dates'
 import { useState } from 'react'
 import {
   ArchiveRestore,
@@ -16,7 +18,8 @@ import {
   ShieldCheck,
   TrendingUp,
 } from 'lucide-react'
-import { type Db, type Note, formTitle, plural, titles, uid } from '../shared/model'
+import type { RestoreCandidate, SheetPreview } from '../shared/contracts'
+import { type Note, formTitle, plural, titles, uid } from '../shared/model'
 import { compareDates, fullDate, latestFirst, localDate, plusDays } from '../shared/dates'
 import { groupLabs, refText, labFlagTitle, flagOf, outside } from '../shared/labs'
 import {
@@ -76,7 +79,7 @@ export function NoteModal({ data }: { data: Extract<ModalState, { type: 'note' }
   const confirm = useConfirm()
   const old = data.note
   const [date, setDate] = useState(old?.date ?? data.date ?? at),
-    [time, setTime] = useState(old?.time ?? new Date().toTimeString().slice(0, 5))
+    [time, setTime] = useState(old?.time ?? journalMoment().time)
   const [note, setNote] = useState(old?.note ?? '')
   const [v, setV] = useState({
     weight: inputNum(old?.weight),
@@ -230,15 +233,17 @@ export function Diary() {
   )
 }
 
-type Preview = {
-  dates: number
-  entries: number
-  visits: number
-  skipped: number
-  drugs: string[]
-  conflicts: string[]
-  unrecognized: string[]
-  samples: { date: string; name: string; source: string }[]
+function isRestoreCandidate(input: unknown): input is RestoreCandidate {
+  return (
+    typeof input === 'object' &&
+    input !== null &&
+    'schema' in input &&
+    input.schema === 1 &&
+    'entries' in input &&
+    Array.isArray(input.entries) &&
+    'labs' in input &&
+    Array.isArray(input.labs)
+  )
 }
 export function DataScreen() {
   const { db, at, status, sync, accept, open } = useApp()
@@ -246,7 +251,7 @@ export function DataScreen() {
   const [error, setError] = useState(''),
     [file, setFile] = useState<File | null>(null),
     [busy, setBusy] = useState(false),
-    [preview, setPreview] = useState<Preview | null>(null)
+    [preview, setPreview] = useState<SheetPreview | null>(null)
   const [revision, setRevision] = useState(db.rev)
   const inspect = async (f?: File) => {
     if (!f) return
@@ -257,7 +262,7 @@ export function DataScreen() {
     setRevision(db.rev)
     try {
       if (f.size > 8 * 1024 * 1024) throw Error('Максимальный размер файла — 8 МБ')
-      const data = await api<Preview>('sheet', { file: f, rev: db.rev })
+      const data = await api('sheet', { file: f, rev: db.rev })
       setPreview(data)
     } catch (e) {
       setError(message(e))
@@ -269,7 +274,7 @@ export function DataScreen() {
     if (!file || busy) return
     setBusy(true)
     try {
-      const data = await api<Db>('sheet?save=yes', { file, rev: revision })
+      const data = await api('sheet?save=yes', { file, rev: revision })
       accept(data, 'Данные таблицы добавлены')
       setFile(null)
       setPreview(null)
@@ -284,15 +289,14 @@ export function DataScreen() {
     setError('')
     try {
       if (f.size > 40 * 1024 * 1024) throw Error('Слишком большая копия')
-      const body = JSON.parse(await f.text())
-      if (!body || body.schema !== 1 || !Array.isArray(body.entries) || !Array.isArray(body.labs))
-        throw Error('Файл не является копией «MedLog»')
+      const body: unknown = JSON.parse(await f.text())
+      if (!isRestoreCandidate(body)) throw Error('Файл не является копией «' + journalName + '»')
       confirm(
         'Восстановить из копии?',
         `В копии ${body.entries.length} записей о приёмах и ${body.labs.length} результатов. ` +
           'Данные из файла полностью заменят записи в вашем журнале. Перед заменой приложение сохранит резервную копию.',
         async () => {
-          const data = await api<Db>('restore', { body, rev: db.rev })
+          const data = await api('restore', { body, rev: db.rev })
           accept(data, 'Копия восстановлена')
           setPreview(null)
         },
@@ -320,7 +324,7 @@ export function DataScreen() {
         )}
         <Button
           variant="primary"
-          onClick={() => download(`medlog-${at}.json`, JSON.stringify(db), 'application/json')}
+          onClick={() => download(`${namespace}-${at}.json`, JSON.stringify(db), 'application/json')}
         >
           <Download size={17} />
           Скачать копию

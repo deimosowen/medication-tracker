@@ -1,12 +1,23 @@
-import { mailSchema, mailGrants } from './mail-schema.js'
-// Run only with the provisioning role, never as the web service.
-export const schema = `
+import { mailFunctions, mailGrants } from './mail-schema.js'
+
+// Only the provisioning role owns this schema and its migration history.
+export const setupSchema = `
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 CREATE SCHEMA IF NOT EXISTS journal;
 REVOKE ALL ON SCHEMA journal FROM PUBLIC;
 GRANT USAGE ON SCHEMA journal TO journal_app,journal_auth;
 REVOKE CREATE ON SCHEMA journal FROM journal_app,journal_auth;
+CREATE TABLE IF NOT EXISTS journal.schema_migrations (
+  version integer PRIMARY KEY CHECK (version > 0),
+  name text NOT NULL UNIQUE,
+  checksum text NOT NULL,
+  applied_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+REVOKE ALL ON journal.schema_migrations FROM PUBLIC,journal_app,journal_auth;
+`
 
+// Immutable baseline. Add new table changes to the migration list instead.
+export const journalTables = `
 CREATE TABLE IF NOT EXISTS journal.accounts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   login text NOT NULL UNIQUE CHECK(length(login) BETWEEN 3 AND 254 AND login=btrim(login)),
@@ -44,7 +55,11 @@ CREATE TABLE IF NOT EXISTS journal.installation (
   owner_id uuid NOT NULL REFERENCES journal.accounts(id),
   created_at timestamptz NOT NULL DEFAULT now()
 );
+`
 
+// Reconcile roles, functions, policies and grants after all migrations.
+// These are repeatable so a restored database can reapply its access rules.
+export const runtimeSchema = `
 -- The app cannot read the account directory or the session table directly.
 -- An authenticated session digest is set for a single transaction on one connection.
 CREATE OR REPLACE FUNCTION journal.actor() RETURNS uuid
@@ -76,7 +91,7 @@ LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
  DELETE FROM journal.snapshots s USING ranked r
  WHERE s.uid=r.uid AND s.label=r.label AND (r.pos>30 OR (r.pos>1 AND r.bytes>104857600))
 $$;
-${mailSchema}
+${mailFunctions}
 CREATE OR REPLACE FUNCTION journal.credentials(who text)
 RETURNS TABLE(id uuid,verifier text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$

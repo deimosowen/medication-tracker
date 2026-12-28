@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { type Dashboard, type Profile, type Versioned } from '../shared/preferences'
+import type { Settings } from '../shared/contracts'
+import type { Versioned } from '../shared/preferences'
 import { api, message } from './core'
-
-type Settings = { profile: Profile; overview: Dashboard }
 
 export function usePreferences<K extends keyof Settings>(path: K, refreshOnFocus = false) {
   type Snapshot = Versioned<Settings[K]>
@@ -16,7 +15,7 @@ export function usePreferences<K extends keyof Settings>(path: K, refreshOnFocus
     if (writing.current) return
     const n = ++serial.current
     try {
-      const current = await api<Snapshot>(path)
+      const current = await api(path)
       if (n !== serial.current) return
       loaded.current = true
       setSnapshot(current)
@@ -53,7 +52,7 @@ export function usePreferences<K extends keyof Settings>(path: K, refreshOnFocus
     ++serial.current
     setBusy(true)
     try {
-      const data = await api<Snapshot>(path, { body: value, rev })
+      const data = await api(path, { body: value, rev })
       setProblem('')
       setSnapshot(data)
       return data

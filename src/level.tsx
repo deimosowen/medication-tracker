@@ -1,3 +1,4 @@
+import { assumedEntryTime } from './instance'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
@@ -9,15 +10,14 @@ import {
   SlidersHorizontal,
   Syringe,
 } from 'lucide-react'
-import { fullDate, isoLocal, plusDays, validDay } from '../shared/dates'
+import { fullDate, journalMoment, plusDays, validDay } from '../shared/dates'
 import { amountText, plural } from '../shared/model'
 import { estimateLevel, type LevelReport, type Moment } from '../shared/exposure'
 import { Button, CheckField, useApp } from './core'
 import './level.css'
 
 function clock() {
-  const d = new Date()
-  return { date: isoLocal(d), time: d.toTimeString().slice(0, 5) }
+  return journalMoment()
 }
 function offset(moment: Moment, hours: number) {
   const [h, m] = moment.time.split(':').map(Number)
@@ -38,7 +38,7 @@ function useLevel() {
   const { db } = useApp()
   const [now, setNow] = useState(clock)
   const [picked, pick] = useState<Moment | null>(null)
-  const [assumedTime, setAssumed] = useState('12:00')
+  const [assumedTime, setAssumed] = useState(assumedEntryTime)
   const [imported, setImported] = useState(true)
   useEffect(() => {
     const refresh = () => {

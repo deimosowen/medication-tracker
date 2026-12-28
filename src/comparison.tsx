@@ -1,18 +1,10 @@
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, CalendarDays, ChevronRight, Info } from 'lucide-react'
 import { type Lab, normalize, plural } from '../shared/model'
-import { exactValue, groupLabs, indicatorKey, nearbyEntries, outside, unitKey } from '../shared/labs'
+import { groupLabs, indicatorKey, labDelta, nearbyByDrug, outside } from '../shared/labs'
 import { compareDates, fullDate, localDate } from '../shared/dates'
 import { Button, Dot, Empty, Field, Segmented, cx, fmt, useApp } from './core'
 
-function comparePoint(a?: Lab, b?: Lab) {
-  if (!a || !b) return null
-  if (!a.unit || unitKey(a.unit) !== unitKey(b.unit)) return null
-  const n = exactValue(a.value),
-    m = exactValue(b.value)
-  if (n == null || m == null) return null
-  return +(m - n).toFixed(8)
-}
 function Value({ lab }: { lab?: Lab }) {
   if (!lab) return <span className="muted">—</span>
   return (
@@ -44,9 +36,9 @@ export function Comparison({ query, only }: { query: string; only: boolean }) {
       (!only || !!((a && outside(a)) || (b && outside(b)))),
   )
   const context = results.map((ls, i) =>
-    nearbyEntries(db.entries, ls[0] ?? { date: i ? right : left, time: '' }, +duration),
+    nearbyByDrug(db.entries, ls[0] ?? { date: i ? right : left, time: '' }, +duration),
   )
-  const drugs = new Set(context.flat().map((e) => e.drugId))
+  const drugs = new Set(context.flatMap((rows) => [...rows.keys()]))
   return (
     <div className="compareDates">
       <div className="pickDates">
@@ -83,7 +75,7 @@ export function Comparison({ query, only }: { query: string; only: boolean }) {
         <span />
       </div>
       {filtered.map(({ g, a, b }) => {
-        const delta = comparePoint(a, b)
+        const delta = labDelta(a, b)
         return (
           <button
             type="button"
@@ -136,20 +128,16 @@ export function Comparison({ query, only }: { query: string; only: boolean }) {
               <b>{d.name}</b>
             </span>
             {context.map((rows, i) => {
-              const list = rows.filter((e) => e.drugId === id)
-              const fact = list.filter((e) => e.state !== 'skipped'),
-                skipped = list.length - fact.length
-              const amount = fact.reduce((sum, e) => sum + (e.amount ?? 0), 0)
-              const unknown = fact.filter((e) => !e.amount).length
+              const group = rows.get(id)
               return (
                 <span key={i}>
-                  {list.length ? (
+                  {group ? (
                     <>
-                      <b>{amount ? fmt(amount) + ' ' + d.unit : '—'}</b>
+                      <b>{group.amount ? fmt(group.amount) + ' ' + d.unit : '—'}</b>
                       <small>
-                        {fact.length} {plural(fact.length, ['запись', 'записи', 'записей'])}
-                        {unknown ? ' · без количества ' + unknown : ''}
-                        {skipped ? ' · пропущено ' + skipped : ''}
+                        {group.count} {plural(group.count, ['запись', 'записи', 'записей'])}
+                        {group.missing ? ' · без количества ' + group.missing : ''}
+                        {group.skipped ? ' · пропущено ' + group.skipped : ''}
                       </small>
                     </>
                   ) : (

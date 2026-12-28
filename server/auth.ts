@@ -1,3 +1,4 @@
+import { instance } from './instance.js'
 import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { isMailForm, mailPost, mailFinish } from './mail-forms.js'
@@ -42,7 +43,7 @@ export function createAuth(origin: string, accounts: Accounts, mail?: MailServic
   const local = base.protocol === 'http:' && base.hostname === '127.0.0.1'
   if ((!local && base.protocol !== 'https:') || origin !== base.origin)
     throw Error('Проверьте адрес журнала.')
-  const cookieName = local ? 'journal-local-' + base.port : '__Host-medlog'
+  const cookieName = local ? 'journal-local-' + base.port : '__Host-' + instance.namespace
   const flags = 'Path=/; HttpOnly; SameSite=Strict' + (local ? '' : '; Secure')
   const ipLimits = new Map<string, Limits>()
   const requests = new WeakMap<IncomingMessage, Principal>()

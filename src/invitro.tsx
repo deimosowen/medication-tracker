@@ -1,3 +1,4 @@
+import { journalName } from './instance'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -13,14 +14,13 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
+import type { LoginStatus, LoginAction } from '../shared/contracts'
 import type RFB from '@novnc/novnc'
 import { api, Button, Head, IconButton, message, sessionContext, useApp } from './core'
 import './invitro.css'
 
-type State = 'idle' | 'starting' | 'ready' | 'complete' | 'error'
-type Status = { state: State; message?: string }
-function request(action: 'open' | 'status' | 'close') {
-  return api<Status>('invitro/' + action, { body: {} })
+function request(action: LoginAction) {
+  return api(`invitro/${action}`, { body: {} })
 }
 function closeWindow() {
   void fetch('/api/invitro/close', {
@@ -32,7 +32,7 @@ function closeWindow() {
 
 export function InvitroLogin() {
   const { nav, sync } = useApp()
-  const [status, setStatus] = useState<Status>({ state: 'idle' })
+  const [status, setStatus] = useState<LoginStatus>({ state: 'idle' })
   const [connected, setConnected] = useState(false)
   const [zoom, setZoom] = useState(false)
   const [keyboard, showKeyboard] = useState(false)
@@ -190,8 +190,8 @@ export function InvitroLogin() {
                   лаборатории и перейдите в «Динамика результатов».
                 </p>
                 <p>
-                  На вход есть 15 минут. После подтверждения окно закроется, а сайт «MedLog» сохранит сеанс
-                  ИНВИТРО для следующих обновлений.
+                  На вход есть 15 минут. После подтверждения окно закроется, а сайт «{journalName}» сохранит
+                  сеанс ИНВИТРО для следующих обновлений.
                 </p>
               </>
             )}

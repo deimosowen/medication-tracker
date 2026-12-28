@@ -1,3 +1,4 @@
+import { instance } from './instance.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
@@ -9,7 +10,9 @@ import { startQwenWorker } from './qwen.js'
 const data = path.resolve('data')
 const dir = path.join(data, 'bridge')
 const ready = path.join(dir, 'ready')
-const link = 'http://127.0.0.1:4318/'
+const port = Number(process.env.MEDLOG_LOCAL_PORT ?? 4318)
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid loopback port')
+const link = 'http://127.0.0.1:' + port + '/'
 fs.mkdirSync(dir, { recursive: true })
 const isRunning = async () => {
   try {
@@ -55,7 +58,7 @@ const ping = () => fs.writeFileSync(ready, '1')
 ping()
 const heartbeat = setInterval(ping, 4000)
 const stopQwen = startQwenWorker(dir)
-console.log('MedLog  ' + link)
+console.log(instance.name + '  ' + link)
 console.log('Вход в ИНВИТРО доступен по кнопке в приложении.')
 console.log('Чтобы завершить помощник, закройте окно. Само приложение останется в Docker.')
 let checks = 0,

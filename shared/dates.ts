@@ -5,7 +5,28 @@ export function isoLocal(d = new Date()) {
     String(d.getDate()).padStart(2, '0'),
   ].join('-')
 }
-export const today = () => isoLocal()
+// Calendar days and the "now" button share the installation's wall clock.
+// A bare server process uses its own local time, as does a standalone browser fixture.
+let configuredClock: Intl.DateTimeFormat | undefined
+export function setJournalZone(zone: string | undefined) {
+  configuredClock = zone
+    ? new Intl.DateTimeFormat('en-GB', {
+        timeZone: zone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      })
+    : undefined
+}
+export function journalMoment(d = new Date()) {
+  if (!configuredClock) return { date: isoLocal(d), time: d.toTimeString().slice(0, 5) }
+  const data = Object.fromEntries(configuredClock.formatToParts(d).map(({ type, value }) => [type, value]))
+  return { date: [data.year, data.month, data.day].join('-'), time: data.hour + ':' + data.minute }
+}
+export const today = () => journalMoment().date
 export const dayMs = (s: string) => Date.parse(s + 'T00:00:00Z')
 export const validDay = (s: string) =>
   /^(?:19|20|21)\d{2}-\d{2}-\d{2}$/.test(s) &&

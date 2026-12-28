@@ -1,5 +1,5 @@
 // Loaded by the provisioning role. Permissions are granted after all objects exist.
-export const mailSchema = `
+export const mailTables = `
 ALTER TABLE journal.accounts ADD COLUMN IF NOT EXISTS verified_email text;
 ALTER TABLE journal.accounts ADD COLUMN IF NOT EXISTS email_verified_at timestamptz;
 ALTER TABLE journal.accounts ADD COLUMN IF NOT EXISTS mail_epoch bigint NOT NULL DEFAULT 0;
@@ -29,7 +29,9 @@ CREATE TABLE IF NOT EXISTS journal.mail_limits (
 );
 CREATE INDEX IF NOT EXISTS mail_by_recipient ON journal.mail_limits(recipient,created_at);
 CREATE INDEX IF NOT EXISTS mail_by_time ON journal.mail_limits(created_at);
+`
 
+export const mailFunctions = `
 CREATE OR REPLACE FUNCTION journal.email_policy() RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
  SELECT COALESCE((SELECT require_email FROM journal.installation LIMIT 1),false)

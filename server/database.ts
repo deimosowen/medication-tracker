@@ -1,6 +1,8 @@
 import fs from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { Pool, type PoolClient, type QueryResultRow } from 'pg'
+import type { Settings } from '../shared/contracts.js'
+import type { Versioned } from '../shared/preferences.js'
 import { type Db, emptyDb } from '../shared/model.js'
 import { today } from '../shared/dates.js'
 import { blankProfile, defaultDashboard, dashboardSchema, profileSchema } from '../shared/preferences.js'
@@ -79,15 +81,17 @@ export function pgPool(kind: 'data' | 'auth' | 'provision' = 'data') {
   return pool
 }
 export type Action = 'edit' | 'sheet' | 'restore' | 'sync'
-type Setting = 'overview' | 'profile'
-type DocumentKind = 'journal' | Setting
-type Document = { rev: string; body: unknown }
+type Setting = keyof Settings
+type Documents = Settings & { journal: Db }
+type DocumentKind = keyof Documents
+type Document<K extends DocumentKind> = { rev: string; body: Documents[K] }
+type Preference = Versioned<Settings[Setting]>
 export interface DataStore {
   read(): Promise<Db>
   status(): Promise<{ rev: number; lastSync: string | null }>
   commit(expected: number | null, change: (draft: Db) => void, reason?: Action): Promise<Db>
-  preference(kind: Setting): Promise<unknown>
-  savePreference(kind: Setting, revision: number, data: unknown): Promise<unknown>
+  preference(kind: Setting): Promise<Preference>
+  savePreference(kind: Setting, revision: number, data: unknown): Promise<Preference>
 }
 export class Database implements Accounts, MailAccounts {
   constructor(
@@ -253,9 +257,9 @@ class PgStore implements DataStore {
       c.release(discard)
     }
   }
-  private async get(c: PoolClient, kind: DocumentKind, lock = false) {
+  private async get<K extends DocumentKind>(c: PoolClient, kind: K, lock = false) {
     const row = (
-      await c.query<Document>(
+      await c.query<Document<K>>(
         `SELECT rev,body FROM journal.documents
      WHERE uid=$1 AND kind=$2` + (lock ? ' FOR UPDATE' : ''),
         [this.user.id, kind],
@@ -276,7 +280,7 @@ class PgStore implements DataStore {
     if (result.rowCount !== 1) throw conflict()
   }
   read() {
-    return this.run(async (c) => (await this.get(c, 'journal')).body as Db)
+    return this.run(async (c) => (await this.get(c, 'journal')).body)
   }
   status() {
     return this.run(async (c) => {
@@ -296,7 +300,7 @@ class PgStore implements DataStore {
       const row = await this.get(c, 'journal', true)
       const rev = Number(row.rev)
       if (expected !== rev && !(expected === null && reason === 'sync')) throw conflict()
-      const draft = row.body as Db
+      const draft = row.body
       change(draft)
       draft.rev = rev + 1
       const next = validate(draft)

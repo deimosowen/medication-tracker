@@ -18,7 +18,8 @@ type Measurement = {
 type Trial = { date: string; prediction: number; actual: number; error: number; naive: number }
 type Point = { hoursAgo: number; value: number; low: number; high: number }
 type Reading = { estimate: number; low: number; high: number }
-const defaults: LevelOptions = { imported: true, morning: true, assumedTime: '12:00', live: false }
+export const defaultAssumedTime = '12:00'
+const defaults: LevelOptions = { imported: true, morning: true, assumedTime: defaultAssumedTime, live: false }
 const DAY = 1440
 const WINDOW = 35 * DAY
 const validTime = (time: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time)

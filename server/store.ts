@@ -1,3 +1,4 @@
+import { instance } from './instance.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
@@ -149,7 +150,7 @@ export class Store {
   db: Db
   constructor(dir: string) {
     this.dir = dir
-    this.file = path.join(dir, 'journal.json')
+    this.file = path.join(dir, instance.legacyFile)
     fs.mkdirSync(path.join(dir, 'backups'), { recursive: true })
     if (fs.existsSync(this.file)) {
       this.db = validate(JSON.parse(fs.readFileSync(this.file, 'utf8')))

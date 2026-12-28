@@ -68,3 +68,6 @@ pg-data/
 resend.key
 mail-provider/
 deploy/mail.conf
+deploy/*.env
+deploy/instance.*
+*.env.*

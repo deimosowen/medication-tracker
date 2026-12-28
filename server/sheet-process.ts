@@ -1,3 +1,4 @@
+import { instance } from './instance.js'
 import { fork } from 'node:child_process'
 import { resolve } from 'node:path'
 import type { Db } from '../shared/model.js'
@@ -43,7 +44,7 @@ export async function previewSheet(input: Buffer, db: Db): Promise<Preview> {
       task.once('error', () => finish())
       task.once('exit', () => finish())
       task.once('message', finish)
-      task.send({ input, db }, (error) => {
+      task.send({ input, db, options: instance.imports }, (error) => {
         if (error) finish()
       })
     })

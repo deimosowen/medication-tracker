@@ -34,7 +34,24 @@ function run(cmd, args, input) {
 const docker = (args, input) =>
   run('docker', ['compose', '--project-directory', '.', '-p', project, '-f', file, ...args], input)
 try {
-  docker(['up', '--build', '-d', '--wait', '--wait-timeout', '150'])
+  docker(['build', 'journal'])
+  docker(['up', '-d', '--wait', '--wait-timeout', '150', 'db'])
+  // Run on a new, empty fixture before bootstrapping its actual accounts.
+  docker(
+    [
+      'run',
+      '--rm',
+      '--no-deps',
+      '-T',
+      '-e',
+      'ISOLATION_FIXTURE=yes',
+      'migrate',
+      'node',
+      '--input-type=module',
+    ],
+    readFileSync('test/migrations.pg.mjs'),
+  )
+  docker(['up', '--no-build', '-d', '--wait', '--wait-timeout', '150'])
   docker(['run', '--rm', '--no-deps', 'migrate', 'node', 'build/server/migrate.js', '--verify'])
   docker(
     ['exec', '-T', '-e', 'ISOLATION_FIXTURE=yes', 'journal', 'node', '--input-type=module'],

@@ -1,5 +1,6 @@
-import { type Lab, newLab, normalize } from './model.js'
-import { parseRef } from './labs.js'
+import { type Lab, newLab } from './model.js'
+import { matchesLab, parseRef, sameResult } from './labs.js'
+import { labCatalog } from './lab-identity.js'
 import { validDay } from './dates.js'
 
 export type Mark = { x: number; y: number; text: string }
@@ -18,7 +19,7 @@ function joined(row: Mark[]) {
     .join(' ')
     .trim()
 }
-export function readTextPages(pages: Mark[][], existing: Lab[]) {
+export function readTextPages(pages: Mark[][], existing: Lab[] = []) {
   let date = '',
     time = '',
     order = ''
@@ -120,13 +121,39 @@ export function readTextPages(pages: Mark[][], existing: Lab[]) {
   }
   if (!results.length)
     throw Error('Не удалось найти таблицу с текстом. Для скана или другого бланка используйте ручной ввод.')
-  const names = new Map(existing.filter((l) => l.code).map((l) => [normalize(l.name), l.code]))
+  const lookup = labCatalog(existing)
   return {
     date,
     time,
     order,
     missingPages,
     ambiguous,
-    rows: results.map((l) => ({ ...l, date, time, order, code: names.get(normalize(l.name)) ?? '' })),
+    rows: results.map((l) => ({ ...l, date, time, order, code: lookup(l.name)?.code ?? '' })),
   }
+}
+
+export function reviewPdf(
+  report: Pick<ReturnType<typeof readTextPages>, 'rows' | 'date'>,
+  existing: Lab[],
+  excluded: string[],
+) {
+  // Resolve edited names against current history. Never use a stale code from extraction.
+  const lookup = labCatalog(existing)
+  const excludedIds = new Set(excluded)
+  const selected: Lab[] = []
+  const rows = report.rows.map((raw) => {
+    const match = lookup(raw.name)
+    const lab = { ...raw, date: report.date, code: match?.code ?? '', ...parseRef(raw.ref) }
+    const matches = (other: Lab) => !(match?.ambiguous && other.code) && matchesLab(other, lab)
+    const duplicate = existing.find(matches) ?? selected.find(matches)
+    const included = !duplicate && !excludedIds.has(lab.id)
+    if (included) selected.push(lab)
+    return {
+      duplicate,
+      differs: !!duplicate && !sameResult(duplicate, lab),
+      ambiguous: !!match?.ambiguous,
+      included,
+    }
+  })
+  return { rows, selected }
 }

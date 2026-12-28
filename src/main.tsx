@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { journalName } from './instance'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowRight,
@@ -24,31 +25,14 @@ import {
   UserRound,
   X,
 } from 'lucide-react'
-import { type Change, type Db } from '../shared/model'
 import { today, validDay } from '../shared/dates'
-import { groupLabs } from '../shared/labs'
-import { stockInfo } from '../shared/stock'
-import {
-  AppContext,
-  Button,
-  Confirm,
-  Hint,
-  IconButton,
-  Modal,
-  api,
-  cx,
-  logout,
-  message,
-  remote,
-  signedIn,
-  ownerAccess,
-  timeStamp,
-  useApp,
-  type ModalState,
-  type Model,
-  type Status,
-} from './core'
-import { Calendar, EntryModal } from './schedule'
+import { AppContext, useApp, type ModalState, type Model } from './app-model'
+import { Button, Confirm, Hint, IconButton, Modal } from './ui'
+import { cx, message, timeStamp } from './format'
+import { logout, remote, signedIn, ownerAccess, installSessionTracking } from './session'
+import { useJournal } from './use-journal'
+import { Calendar } from './schedule'
+import { EntryModal } from './entry-modal'
 import { Home } from './overview'
 import { ProfilePage } from './profile'
 import { Finder } from './finder'
@@ -107,7 +91,7 @@ function Sidebar() {
   const brand = (
     <a className="brand" href="#/home" onClick={() => setExpanded(false)}>
       <img src="/icon.svg?v=2" width={37} height={37} alt="" />
-      MedLog
+      {journalName}
     </a>
   )
   const item = (m: (typeof menu)[number]) => (
@@ -424,107 +408,38 @@ function Dialogs({ modal }: { modal: ModalState }) {
   }
 }
 function App() {
-  const [db, setDb] = useState<Db | null>(null)
-  const [loadError, setLoadError] = useState('')
   const [locationState, setLocation] = useState(route)
   const profileDirty = useRef(false)
   const { page, sub } = locationState
   const [day, setDay] = useState(() => (page === 'calendar' && validDay(sub) ? sub : today()))
   const [at, setAt] = useState(today)
-  const [modal, setModal] = useState<ModalState | null>(null)
-  const [notice, setNotice] = useState<{ s: string; reverse?: Change; rev?: number } | null>(null)
-  const [status, setStatus] = useState<Status | null>(null)
-  const pollTimer = useRef<number>(0)
-  const pollId = useRef(0)
-  const notified = useRef(false)
-  const writing = useRef(false)
-  const toast = useCallback((s: string) => setNotice({ s }), [])
-  const close = useCallback(() => setModal(null), [])
-  const reload = useCallback(async () => {
-    try {
-      const result = await api<Db>('data')
-      setDb((prev) => (prev && prev.rev > result.rev ? prev : result))
-      setLoadError('')
-    } catch (e) {
-      setLoadError(message(e))
-    }
-  }, [])
-  const accept = (data: Db, s?: string) => {
-    setDb(data)
-    setModal(null)
-    if (s) toast(s)
-  }
-  const save: Model['save'] = async (changes, s = 'Сохранено', reverse) => {
-    if (!db || writing.current) return
-    writing.current = true
-    try {
-      const data = await api<Db>('change', { body: changes, rev: db.rev })
-      accept(data)
-      setNotice({ s, reverse, rev: data.rev })
-    } finally {
-      writing.current = false
-    }
-  }
-  const poll = useCallback(async () => {
-    clearTimeout(pollTimer.current)
-    const request = ++pollId.current
-    let next = 12000
-    try {
-      const result = await api<Status>('sync')
-      if (request !== pollId.current) return
-      setStatus(result)
-      if (result.running) {
-        next = 850
-        notified.current = true
-      } else if (notified.current) {
-        notified.current = false
-        if (result.result) toast(`ИНВИТРО · новых ${result.result.added}, изменено ${result.result.updated}`)
-        else if (result.error) toast(result.error)
-      }
-    } catch {
-      next = 8000
-    }
-    if (request === pollId.current) pollTimer.current = window.setTimeout(poll, next)
-  }, [toast])
-  // Пока открыта форма, оставляем её на той версии, с которой начато редактирование.
+  const {
+    db,
+    byId,
+    stocks,
+    groups,
+    loadError,
+    reload,
+    open,
+    close,
+    modal,
+    save,
+    saving,
+    accept,
+    toast,
+    notice,
+    setNotice,
+    sync,
+    cancel,
+    status,
+  } = useJournal(at)
+  useEffect(installSessionTracking, [])
   useEffect(() => {
-    if (
-      db &&
-      status?.rev != null &&
-      status.rev > db.rev &&
-      (!modal || modal.type === 'sync') &&
-      !writing.current
-    )
-      void reload()
-  }, [status, db?.rev, modal, reload])
-  const sync = async () => {
-    setModal({ type: 'sync' })
-    if (status?.running) return
-    try {
-      const s = await api<Status>('sync', { body: {} })
-      setStatus(s)
-      notified.current = true
-      void poll()
-    } catch (e) {
-      toast(message(e))
-    }
-  }
-  const cancel = async () => {
-    try {
-      await api('cancel', { body: {} })
-      void poll()
-    } catch (e) {
-      toast(message(e))
-    }
-  }
-  useEffect(() => {
-    void reload()
-    void poll()
     const change = (event: HashChangeEvent) => {
       const newRoute = route()
       if (profileDirty.current && newRoute.page !== 'profile') {
         history.replaceState(history.state, '', event.oldURL)
-        setModal({
+        open({
           type: 'confirm',
           title: 'Перейти без сохранения?',
           description: 'В профиле есть несохранённые изменения.',
@@ -532,29 +447,19 @@ function App() {
           action: async () => {
             profileDirty.current = false
             location.hash = new URL(event.newURL).hash
-            setModal(null)
           },
         })
         return
       }
       setLocation(newRoute)
-      setModal(null)
+      open(null)
       if (newRoute.page === 'calendar' && validDay(newRoute.sub)) setDay(newRoute.sub)
       if (newRoute.page === 'home') setDay(today())
       window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', change)
-    const focus = () => {
-      if (!document.hidden) void poll()
-    }
-    document.addEventListener('visibilitychange', focus)
-    return () => {
-      pollId.current++
-      clearTimeout(pollTimer.current)
-      window.removeEventListener('hashchange', change)
-      document.removeEventListener('visibilitychange', focus)
-    }
-  }, [reload, poll])
+    return () => window.removeEventListener('hashchange', change)
+  }, [open])
   useEffect(() => {
     const clock = window.setInterval(() => {
       const t = today()
@@ -566,33 +471,13 @@ function App() {
     return () => clearInterval(clock)
   }, [at])
   useEffect(() => {
-    if (!notice) return
-    const t = window.setTimeout(() => setNotice(null), notice.reverse ? 7000 : 3600)
-    return () => clearTimeout(t)
-  }, [notice])
-  useEffect(() => {
     const title = page === 'invitro' ? 'Вход в ИНВИТРО' : menu.find((x) => x.id === page)?.label
-    document.title = title + ' · MedLog'
+    document.title = title + ' · ' + journalName
   }, [page])
   const nav = (s: string) => {
     location.hash = '/' + s
-    setModal(null)
+    close()
   }
-  const byId = useMemo(() => new Map(db?.drugs.map((d) => [d.id, d])), [db])
-  const stocks = useMemo(
-    () =>
-      db
-        ? db.drugs
-            .map((d) => stockInfo(db, d, at))
-            .sort(
-              (a, b) =>
-                Number(!!b.balances.length) - Number(!!a.balances.length) ||
-                (b.latest?.date ?? '').localeCompare(a.latest?.date ?? ''),
-            )
-        : [],
-    [db, at],
-  )
-  const groups = useMemo(() => groupLabs(db?.labs ?? []), [db])
   if (!db)
     return (
       <div className="loading">
@@ -624,7 +509,8 @@ function App() {
     nav,
     page,
     sub,
-    open: setModal,
+    open,
+    saving,
     close,
     save,
     accept,
@@ -664,7 +550,13 @@ function App() {
         {page === 'profile' ? <ProfilePage dirty={profileDirty} /> : <Screen />}
       </main>
       {modal && <Dialogs key={modal.type} modal={modal} />}
-      {notice && (
+      {saving && !modal && (
+        <div className="toast" role="status">
+          <LoaderCircle className="spin" size={18} />
+          Сохраняю…
+        </div>
+      )}
+      {!saving && notice && (
         <div className="toast" role="status">
           <Check size={18} />
           {notice.s}

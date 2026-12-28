@@ -3,7 +3,6 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
-  ArrowUpRight,
   CalendarDays,
   ChevronRight,
   Clock3,
@@ -18,18 +17,15 @@ import {
   RefreshCw,
   Search,
 } from 'lucide-react'
-import { type Entry, type Lab, type Visit, newLab, normalize, plural, titles, uid } from '../shared/model'
+import { type Lab, type Visit, normalize, plural } from '../shared/model'
 import { compareDates, fullDate, localDate, plusDays, shortDate, validDay } from '../shared/dates'
 import {
   type Indicator,
   categories,
   flagOf,
   groupLabs,
-  indicatorKey,
   labFlagTitle,
-  nearbyEntries,
   outside,
-  parseRef,
   refText,
   unitKey,
 } from '../shared/labs'
@@ -37,18 +33,11 @@ import {
   Add,
   Button,
   CheckField,
-  DateField,
-  Dot,
   Empty,
-  Field,
-  Form,
   Head,
   Hint,
   IconButton,
   LinkButton,
-  Modal,
-  NoteField,
-  Remove,
   Segmented,
   cx,
   fmt,
@@ -56,11 +45,11 @@ import {
   ownerAccess,
   timeStamp,
   useApp,
-  useConfirm,
-  type ModalState,
 } from './core'
 import { LabChart, Spark } from './charts'
-import { PdfModal } from './pdf'
+import { ContextPanel } from './lab-context'
+import { visitIndex, visitForResult } from '../shared/lab-visits'
+export { LabModals } from './lab-forms'
 import { Comparison } from './comparison'
 
 const resultText = (v: string) => v.replace(/(\d)\.(\d)/g, '$1,$2')
@@ -190,7 +179,6 @@ export function LatestLabs({ selected, onSelect }: { selected: string[] | null; 
     </section>
   )
 }
-
 function Table({ list, onPick }: { list: Indicator[]; onPick?: (i: Indicator) => void }) {
   const { nav } = useApp()
   return (
@@ -267,17 +255,24 @@ function LabList() {
     [cat, setCat] = useState('')
   const view = sub === 'compare' || sub === 'dates' ? sub : 'indicators'
   const setView = (mode: string) => nav(mode === 'indicators' ? 'labs' : 'labs/' + mode)
-  const dates = [...new Set([...db.visits, ...db.labs].map((l) => l.date))].sort().reverse()
+  const visits = visitIndex(db.visits)
+  const byDay = new Map<string, Lab[]>()
+  for (const lab of db.labs) {
+    const day = byDay.get(lab.date) ?? []
+    day.push(lab)
+    byDay.set(lab.date, day)
+  }
+  const dates = [...new Set([...visits.keys(), ...byDay.keys()])].sort().reverse()
   const matches = (l: Lab) =>
     normalize(l.name + ' ' + l.code).includes(normalize(query)) && (!only || outside(l))
   const filtered = groups.filter((i) => matches(i.last) && (!cat || i.cat.name === cat))
   const results = dates
     .map((date) => ({
       date,
-      labs: db.labs.filter((l) => l.date === date),
-      visit: db.visits.find((v) => v.date === date),
+      labs: byDay.get(date) ?? [],
+      visit: visits.get(date),
     }))
-    .filter((x) => x.labs.some(matches) || (!only && !query && x.visit))
+    .filter((x) => x.labs.some(matches) || (!only && !query && x.visit !== undefined))
   return (
     <>
       <Head
@@ -353,7 +348,11 @@ function LabList() {
               <span className="grow">
                 <b>{localDate(date)}</b>
                 <small>
-                  {visit ? 'Есть отметка в календаре' : 'Результаты лаборатории'}
+                  {visit === null
+                    ? 'Несколько отметок в календаре'
+                    : visit
+                      ? 'Есть отметка в календаре'
+                      : 'Результаты лаборатории'}
                   {visit?.link ? ' · ссылка на заказ' : ''}
                 </small>
               </span>
@@ -401,112 +400,11 @@ function Order({ visit }: { visit?: Visit }) {
     </a>
   ) : null
 }
-function ContextPanel({ selected }: { selected: Pick<Lab, 'date' | 'time'> }) {
-  const { db, nav, byId } = useApp()
-  const [window, setWindow] = useState('7')
-  const [filter, setFilter] = useState('')
-  const days = Number(window)
-  const rows = nearbyEntries(db.entries, selected, days).filter((e) => !filter || e.drugId === filter)
-  const grouped = new Map<string, Entry[]>()
-  for (const entry of rows) {
-    const a = grouped.get(entry.drugId) ?? []
-    a.push(entry)
-    grouped.set(entry.drugId, a)
-  }
-  return (
-    <section className="panel context">
-      <div className="sectionTitle">
-        <div>
-          <h2>Приёмы на дату анализа</h2>
-          <small>
-            {shortDate(plusDays(selected.date, 1 - days))} — {fullDate(selected.date)}
-            {selected.time ? ' · ' + selected.time : ''}
-          </small>
-        </div>
-        <div className="actions filters">
-          <select
-            aria-label="Сопоставить препарат"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="">Все препараты</option>
-            {db.drugs.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-          <Segmented
-            value={window}
-            onValue={setWindow}
-            label="Период до анализа"
-            items={[
-              ['7', '7 дн.'],
-              ['14', '14 дн.'],
-              ['30', '30 дн.'],
-            ]}
-          />
-        </div>
-      </div>
-      {rows.length ? (
-        <div className="nearby">
-          {[...grouped].map(([id, list]) => {
-            const d = byId.get(id)!
-            const skips = list.filter((e) => e.state === 'skipped').length
-            const actual = list.filter((e) => e.state !== 'skipped')
-            const total = actual.reduce((n, e) => n + (e.amount ?? 0), 0)
-            const missing = actual.filter((e) => !e.amount).length
-            return (
-              <details key={id}>
-                <summary>
-                  <span className="inlineInfo">
-                    <Dot drug={d} />
-                    <b>{d.name}</b>
-                  </span>
-                  <span>
-                    {actual.length} {plural(actual.length, ['запись', 'записи', 'записей'])}
-                    {skips > 0 ? ' · пропущено ' + skips : ''}
-                  </span>
-                  <span>
-                    {total > 0 ? fmt(total) + ' ' + d.unit : '—'}
-                    {missing > 0 ? ' · без кол-ва ' + missing : ''}
-                  </span>
-                  <ChevronRight size={15} />
-                </summary>
-                {list.map((e) => (
-                  <button
-                    type="button"
-                    className="contextRow"
-                    key={e.id}
-                    onClick={() => nav('calendar/' + e.date)}
-                  >
-                    <span>
-                      {fullDate(e.date)} {e.time}
-                    </span>
-                    <span>{titles[e.state]}</span>
-                    <span>{e.amount ? fmt(e.amount) + ' ' + d.unit : 'Без количества'}</span>
-                    <ArrowUpRight size={15} />
-                  </button>
-                ))}
-              </details>
-            )
-          })}
-        </div>
-      ) : (
-        <p className="muted">За выбранный период записей нет.</p>
-      )}
-      <p className="footInfo">
-        <Info size={15} />
-        Показаны отмеченные приёмы и записи из таблицы. Пропуски исключены из суммы. Запись без времени в день
-        анализа могла быть сделана после сдачи. Совпадение по датам не доказывает связь.
-      </p>
-    </section>
-  )
-}
 function DayLabs({ date }: { date: string }) {
   const { db, nav, open } = useApp()
   const labs = db.labs.filter((l) => l.date === date)
-  const visit = db.visits.find((v) => v.date === date)
+  const visits = db.visits.filter((v) => v.date === date)
+  const visit = visits.length === 1 ? visits[0] : undefined
   const list = groupLabs(labs)
   return (
     <>
@@ -524,16 +422,39 @@ function DayLabs({ date }: { date: string }) {
       <section className="panel labList">
         <div className="sectionTitle">
           <h2>Результаты за день</h2>
-          <div className="actions">
-            <Order visit={visit} />
-            <IconButton
-              title="Изменить отметку об анализах"
-              onClick={() => open({ type: 'visit', visit, date })}
-            >
-              <Edit3 size={16} />
-            </IconButton>
-          </div>
+          {visits.length < 2 && (
+            <div className="actions">
+              <Order visit={visit} />
+              <IconButton
+                title="Изменить отметку об анализах"
+                onClick={() => open({ type: 'visit', visit, date })}
+              >
+                <Edit3 size={16} />
+              </IconButton>
+            </div>
+          )}
         </div>
+        {visits.length > 1 && (
+          <>
+            <Hint>За эту дату есть несколько отметок. Проверьте заказ по описанию отметки.</Hint>
+            {visits.map((v) => (
+              <div key={v.id} className="sectionTitle">
+                <span>
+                  {v.label} · {v.sourceKey ? 'из таблицы' : 'из календаря'}
+                </span>
+                <div className="actions">
+                  <Order visit={v} />
+                  <IconButton
+                    title={'Изменить отметку «' + v.label + '»'}
+                    onClick={() => open({ type: 'visit', visit: v, date })}
+                  >
+                    <Edit3 size={16} />
+                  </IconButton>
+                </div>
+              </div>
+            ))}
+          </>
+        )}
         {visit && (
           <p className="muted">
             {visit.label} · {visit.sourceKey ? 'из таблицы' : 'из календаря'}
@@ -564,8 +485,7 @@ function IndicatorPage({ indicator: g, initial }: { indicator: Indicator; initia
   const rows = g.rows.filter((l) => unitKey(l.unit) === unitKey(current.unit))
   const series =
     period === 'all' ? rows : rows.filter((l) => l.date >= plusDays(rows.at(-1)!.date, -Number(period)))
-  const visit =
-    db.visits.find((v) => v.id === current.visitId) ?? db.visits.find((v) => v.date === current.date)
+  const visit = visitForResult(db.visits, current)
   const metric = groupLabs(rows.slice(0, rows.indexOf(current) + 1))[0]
   const units = [...new Set(g.rows.map((l) => unitKey(l.unit)))]
   const pick = (id: string) => {
@@ -702,166 +622,4 @@ export function Analysis() {
   const group = groups.find((g) => g.key === key)
   if (group) return <IndicatorPage key={sub} indicator={group} initial={id} />
   return <LabList />
-}
-
-function LabForm({ lab, date, indicator }: { lab?: Lab; date?: string; indicator?: Indicator }) {
-  const { at, db, groups, save } = useApp()
-  const confirm = useConfirm()
-  const [l, setLab] = useState<Lab>(
-    lab ?? {
-      ...newLab(date ?? at),
-      code: indicator?.last.code ?? '',
-      name: indicator?.last.name ?? '',
-      unit: indicator?.last.unit ?? '',
-    },
-  )
-  const patch = (p: Partial<Lab>) => setLab({ ...l, ...p })
-  const changeName = (name: string) => {
-    const match = groups.find((g) => normalize(g.last.name) === normalize(name))
-    patch({ name, code: match?.last.code ?? '', unit: match?.last.unit ?? l.unit })
-  }
-  const submit = () => {
-    const visits = db.visits.filter((v) => v.date === l.date)
-    const row = { ...l, ...parseRef(l.ref), visitId: visits.length === 1 ? visits[0].id : null }
-    if (!row.name.trim() || !row.value.trim()) throw Error('Заполните показатель и значение')
-    if (
-      db.labs.some(
-        (x) =>
-          x.id !== l.id &&
-          x.date === l.date &&
-          x.time === l.time &&
-          indicatorKey(x) === indicatorKey(row) &&
-          unitKey(x.unit) === unitKey(l.unit) &&
-          x.value.trim() === l.value.trim(),
-      )
-    )
-      throw Error('Такой результат уже сохранён')
-    return save({ put: { labs: [row] } }, 'Результат сохранён')
-  }
-  const del = lab && (
-    <Remove
-      onRemove={() =>
-        confirm('Удалить результат?', lab.name + ' · ' + fullDate(lab.date), () =>
-          save({ remove: { labs: [lab.id] } }, 'Результат удалён'),
-        )
-      }
-    />
-  )
-  return (
-    <Modal
-      title={lab ? 'Изменить результат' : 'Добавить результат'}
-      sub="Перенесите значение и референс из бланка"
-    >
-      <Form onSave={submit} side={del}>
-        <div className="formGrid">
-          <Field label="Показатель" wide>
-            <input
-              value={l.name}
-              required
-              list="labList"
-              autoComplete="off"
-              onChange={(e) => changeName(e.target.value)}
-            />
-            <datalist id="labList">
-              {groups.map((g) => (
-                <option key={g.key}>{g.last.name}</option>
-              ))}
-            </datalist>
-          </Field>
-          <DateField label="Дата сдачи" max={at} value={l.date} onValue={(date) => patch({ date })} />
-          <Field label="Время">
-            <input type="time" value={l.time} onChange={(e) => patch({ time: e.target.value })} />
-          </Field>
-          <Field label="Результат">
-            <input
-              required
-              value={l.value}
-              onChange={(e) => patch({ value: e.target.value })}
-              placeholder="Число или текст"
-            />
-          </Field>
-          <Field label="Единица">
-            <input value={l.unit} onChange={(e) => patch({ unit: e.target.value })} />
-          </Field>
-          <Field label="Референс" hint="Интервал или ограничение">
-            <input
-              value={l.ref}
-              placeholder="Например, 2,5 – 5"
-              onChange={(e) => patch({ ref: e.target.value })}
-            />
-          </Field>
-          <Field label="Отметка в бланке">
-            <select
-              value={l.flag === true ? 'out' : 'auto'}
-              onChange={(e) => patch({ flag: e.target.value === 'out' ? true : null })}
-            >
-              <option value="auto">По границам</option>
-              <option value="out">Вне референса</option>
-            </select>
-          </Field>
-          <NoteField label="Комментарий" value={l.comment} onValue={(comment) => patch({ comment })} />
-        </div>
-      </Form>
-    </Modal>
-  )
-}
-function VisitForm({ visit, date }: { visit?: Visit; date?: string }) {
-  const { save, db, at, open, nav } = useApp()
-  const confirm = useConfirm()
-  const [v, setV] = useState<Visit>(
-    visit ?? { id: uid(), date: date ?? at, label: 'Анализы', link: '', sourceKey: '' },
-  )
-  const submit = () => {
-    if (db.visits.some((x) => x.date === v.date && x.id !== v.id))
-      throw Error('В этот день уже есть отметка об анализах')
-    return save({ put: { visits: [v] } }, 'Отметка сохранена')
-  }
-  const del = visit && (
-    <Remove
-      onRemove={() =>
-        confirm('Удалить отметку?', fullDate(visit.date) + '. Результаты анализов сохранятся.', () =>
-          save({ remove: { visits: [visit.id] } }),
-        )
-      }
-    />
-  )
-  return (
-    <Modal title="Отметка об анализах">
-      <Form onSave={submit} side={del}>
-        <DateField label="Дата сдачи" value={v.date} onValue={(date) => setV({ ...v, date })} />
-        <Field label="Описание">
-          <input required value={v.label} onChange={(e) => setV({ ...v, label: e.target.value })} />
-        </Field>
-        <Field label="Ссылка на заказ ИНВИТРО">
-          <input
-            type="url"
-            value={v.link}
-            placeholder="Необязательно"
-            onChange={(e) => setV({ ...v, link: e.target.value })}
-          />
-        </Field>
-        {v.date <= at && (
-          <div className="actions">
-            <Button onClick={() => open({ type: 'lab', date: v.date })}>
-              <Plus size={16} />
-              Ввести результат
-            </Button>
-            {db.labs.some((l) => l.date === v.date) && (
-              <Button onClick={() => nav('labs/day-' + v.date)}>Результаты за день</Button>
-            )}
-          </div>
-        )}
-      </Form>
-    </Modal>
-  )
-}
-export function LabModals({ data }: { data: Extract<ModalState, { type: 'lab' | 'visit' | 'pdf' }> }) {
-  switch (data.type) {
-    case 'lab':
-      return <LabForm {...data} />
-    case 'visit':
-      return <VisitForm {...data} />
-    case 'pdf':
-      return <PdfModal />
-  }
 }

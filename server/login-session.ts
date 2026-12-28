@@ -5,6 +5,7 @@ import net from 'node:net'
 import type { Server, IncomingMessage } from 'node:http'
 import { WebSocketServer, createWebSocketStream } from 'ws'
 import type { Duplex } from 'node:stream'
+import type { LoginStatus } from '../shared/contracts.js'
 import { atomic, bridgeReady } from './bridge.js'
 
 type Auth = (req: IncomingMessage) => object | null
@@ -104,7 +105,7 @@ export function loginSession(server: Server, dir: string, authenticate: Auth) {
       rfb.pipe(stream).pipe(rfb)
     })
   })
-  function handle(req: IncomingMessage, action: string, busy: boolean) {
+  function handle(req: IncomingMessage, action: string, busy: boolean): LoginStatus {
     tick()
     const owner = authenticate(req)
     if (!owner) throw fail('Сначала войдите в журнал.', 401)

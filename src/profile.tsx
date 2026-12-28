@@ -14,6 +14,7 @@ import {
   Trash2,
   UserRound,
 } from 'lucide-react'
+import type { AccountDetails } from '../shared/contracts'
 import { blankProfile, profileSchema, type Profile, type Versioned } from '../shared/preferences'
 import {
   Button,
@@ -31,19 +32,12 @@ import {
 import { usePreferences } from './preferences'
 
 type FieldKey = keyof Profile
-type Account = {
-  login: string
-  owner: boolean
-  recovery: boolean
-  mailEnabled: boolean
-  verifiedEmail: string | null
-}
 function AccessPanel() {
-  const [account, setAccount] = useState<Account>()
+  const [account, setAccount] = useState<AccountDetails>()
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
-    api<Account>('account')
+    api('account')
       .then((result) => {
         if (active) setAccount(result)
       })

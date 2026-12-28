@@ -1,0 +1,48 @@
+name: Quality
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [build-and-unit, browser, postgres, mail]
+    env:
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - if: matrix.suite == 'build-and-unit' || matrix.suite == 'browser'
+        run: npm run build
+      - if: matrix.suite == 'build-and-unit'
+        run: |
+          npm run check:architecture
+          npm test
+      - if: matrix.suite != 'build-and-unit'
+        run: npx --no-install playwright install --with-deps chromium
+      - if: matrix.suite == 'browser'
+        run: npm run test:ui
+      - if: matrix.suite == 'postgres'
+        run: npm run test:postgres
+      - if: matrix.suite == 'mail'
+        run: npm run test:mail

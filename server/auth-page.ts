@@ -1,3 +1,4 @@
+import { instance } from './instance.js'
 export type FormKind =
   | 'login'
   | 'register'
@@ -154,7 +155,7 @@ export function authPage({
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f5f6fa">
-<title>${title[kind]} · MedLog</title>
+<title>${title[kind]} · ${escape(instance.name)}</title>
 <link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48" />
 <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
@@ -187,7 +188,7 @@ aside{font-size:13px;padding:13px 15px;border-radius:13px;background:#f1f3ff;col
 .resend button:disabled{color:#637290;cursor:default}.resend+footer,footer+footer{margin-top:8px}button.submit:disabled{opacity:.7}
 </style></head>
 <body><main>
-<header><img src="/icon.svg?v=2" width="38" height="38" alt="">MedLog</header>
+<header><img src="/icon.svg?v=2" width="38" height="38" alt="">${escape(instance.name)}</header>
 ${loginPage ? `<nav aria-label="Доступ к журналу"><a href="/auth/login" ${kind === 'login' ? 'aria-current="page"' : ''}>Вход</a><a href="/auth/register" ${kind === 'register' || kind === 'verify' ? 'aria-current="page"' : ''}>Регистрация</a></nav>` : ''}
 
 ${step}
@@ -244,6 +245,6 @@ if(copy)copy.addEventListener('click',async()=>{
  try{await navigator.clipboard.writeText(document.getElementById('code').textContent);copy.textContent='Код скопирован'}catch{copy.textContent='Выделите и скопируйте код выше'}
 })
 window.addEventListener('pageshow',e=>{if(e.persisted)location.replace('/')})
-${signedOut ? "try{localStorage.setItem('medlog-logout',String(Date.now()))}catch{}" : ''}
+${signedOut ? "try{localStorage.setItem('" + instance.namespace + "-logout',String(Date.now()))}catch{}" : ''}
 </script></body></html>`
 }

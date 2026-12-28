@@ -9,6 +9,10 @@ import {
   type Entry,
 } from './model.js'
 import { compareDates, daysApart, validDay } from './dates.js'
+import { visitIndex } from './lab-visits.js'
+import { indicatorKey, labCatalog, unitKey } from './lab-identity.js'
+
+export { indicatorKey, unitKey }
 
 export const categories = [
   {
@@ -115,11 +119,6 @@ export const labFlagTitle = {
   normal: 'В пределах',
   unknown: 'Без оценки',
 }
-export function unitKey(s: string) {
-  // Только типографические варианты. Другие единицы не переводим.
-  return s.trim().replace(/\s/g, '').replace(/мМE\//g, 'мМЕ/').replace(/^cек$/, 'сек')
-}
-export const indicatorKey = (l: Lab) => (l.code ? l.code : 'text:' + normalize(l.name))
 export function matchesLab(a: Lab, b: Lab) {
   const identity = a.code && b.code ? a.code === b.code : normalize(a.name) === normalize(b.name)
   const sameVisit =
@@ -136,10 +135,18 @@ export function sameResult(a: Lab, b: Lab) {
     : normalize(a.value) === normalize(b.value)
 }
 export function linkVisits(db: Db) {
-  const byDay = new Map<string, string | null>()
-  for (const v of db.visits) byDay.set(v.date, byDay.has(v.date) ? null : v.id)
-  for (const l of db.labs) l.visitId = byDay.get(l.date) ?? null
+  const byDay = visitIndex(db.visits)
+  for (const l of db.labs) l.visitId = byDay.get(l.date)?.id ?? null
 }
+export function labDelta(previous?: Lab, current?: Lab) {
+  if (!previous || !current || indicatorKey(previous) !== indicatorKey(current)) return null
+  const unit = unitKey(current.unit)
+  if (!unit || unit !== unitKey(previous.unit)) return null
+  const before = exactValue(previous.value)
+  const after = exactValue(current.value)
+  return before === null || after === null ? null : +(after - before).toFixed(9)
+}
+
 export function groupLabs(labs: Lab[]) {
   const groups = new Map<string, Lab[]>()
   for (const l of [...labs].sort(compareDates)) {
@@ -152,9 +159,7 @@ export function groupLabs(labs: Lab[]) {
       const last = rows.at(-1)!
       const same = rows.filter((l) => unitKey(l.unit) === unitKey(last.unit))
       const prev = same.at(-2)
-      const n = exactValue(last.value),
-        before = prev && exactValue(prev.value)
-      const delta = n != null && before != null ? +(n - before).toFixed(9) : null
+      const delta = labDelta(prev, last)
       return { key, last, rows, same, prev, delta, cat: category(last.code) }
     })
     .sort(
@@ -176,6 +181,25 @@ export function nearbyEntries(entries: Entry[], l: Pick<Lab, 'date' | 'time'>, d
     })
     .sort((a, b) => compareDates(b, a))
 }
+export function nearbyByDrug(entries: Entry[], lab: Pick<Lab, 'date' | 'time'>, days: number) {
+  const groups = new Map<
+    string,
+    { list: Entry[]; count: number; skipped: number; amount: number; missing: number }
+  >()
+  for (const entry of nearbyEntries(entries, lab, days)) {
+    const group = groups.get(entry.drugId) ?? { list: [], count: 0, skipped: 0, amount: 0, missing: 0 }
+    group.list.push(entry)
+    if (entry.state === 'skipped') group.skipped++
+    else {
+      group.count++
+      if (entry.amount == null) group.missing++
+      else group.amount += entry.amount
+    }
+    groups.set(entry.drugId, group)
+  }
+  return groups
+}
+
 export function mapCabinet(rows: unknown): Lab[] {
   if (!Array.isArray(rows) || !rows.length)
     throw Error('Кабинет не вернул результатов. Проверьте раздел «Динамика результатов».')
@@ -217,23 +241,32 @@ export function mergeCabinet(db: Db, rows: Lab[]) {
       throw Error('В одном заказе есть разные результаты с одним кодом. Сверьте бланк.')
     seen.set(k, l)
   }
+  const byDay = visitIndex(db.visits)
+  const catalog = labCatalog([...db.labs, ...seen.values()])
+  const pdfByOrder = new Map<string, Lab[]>()
+  for (const lab of db.labs) {
+    if (lab.origin !== 'pdf' || !lab.order) continue
+    const order = pdfByOrder.get(lab.order) ?? []
+    order.push(lab)
+    pdfByOrder.set(lab.order, order)
+  }
   for (const [k, l] of seen) {
     let prev = existing.get(k)
-    // Уточняем результат из бланка только при совпадении заказа, даты, исследования, единиц и значения.
-    // Ручные записи сохраняем независимо от совпадений.
+    // Never let the first incoming code claim an ambiguous PDF row.
     if (!prev) {
-      const pdf = db.labs.filter(
-        (r) =>
-          r.origin === 'pdf' &&
-          r.order === l.order &&
-          r.date === l.date &&
-          matchesLab(r, l) &&
-          sameResult(r, l),
-      )
-      if (pdf.length === 1) prev = pdf[0]
+      const pdf = pdfByOrder
+        .get(l.order)
+        ?.filter(
+          (r) =>
+            r.origin === 'pdf' &&
+            r.date === l.date &&
+            (r.code || !catalog(r.name)?.ambiguous) &&
+            matchesLab(r, l) &&
+            sameResult(r, l),
+        )
+      if (pdf?.length === 1) prev = pdf[0]
     }
-    const visits = db.visits.filter((v) => v.date === l.date)
-    const visitId = visits.length === 1 ? visits[0].id : null
+    const visitId = byDay.get(l.date)?.id ?? null
     if (!prev) {
       db.labs.push({ ...l, visitId })
       added++
