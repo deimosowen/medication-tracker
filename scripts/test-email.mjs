@@ -38,7 +38,16 @@ assert(
     overlay.includes('network_mode: none') &&
     overlay.includes('/app/mock-mailer.mjs:ro'),
 )
-for (const path of ['store', 'access', 'bridge']) mkdirSync(scratch + '/' + path, { recursive: true })
+mkdirSync(scratch, { recursive: true, mode: 0o700 })
+for (const path of ['store', 'access', 'bridge']) mkdirSync(scratch + '/' + path)
+// The Linux runner may not share the container UID. Bind only the child directory,
+// keeping its parent private and the disposable setup code readable by both UIDs.
+if (process.platform === 'linux' && process.getuid() !== 1000) {
+  writeFileSync(scratch + '/access/owner-code.txt', randomBytes(24).toString('base64url'), {
+    flag: 'wx',
+    mode: 0o644,
+  })
+}
 writeFileSync(file, compose, { flag: 'wx' })
 writeFileSync(extra, overlay, { flag: 'wx' })
 function run(cmd, args, input) {
